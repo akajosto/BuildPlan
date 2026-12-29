@@ -179,7 +179,7 @@ export interface MpxjImportEnvelope {
     }>;
   }>;
   issues: Array<{
-    code: string; severity: IssueSeverity; entityType: MappedEntityType | null;
+    code: string; severity: IssueSeverity; entityType: string | null;
     externalId: string | null; field: string | null; message: string;
     resolution: string | null;
   }>;
