@@ -12,41 +12,54 @@ not the BuildPlan scheduler and does not own the canonical project model.
 
 ## Current capability
 
-The first vertical slice compiles against MPXJ and provides a read-only
-inspection command:
+The adapter reads supported schedule files through MPXJ and emits a versioned
+JSON interchange envelope. It currently maps:
+
+- Project name, project ID, start date and status/data date.
+- Summary tasks into WBS nodes, retaining parent hierarchy and source IDs.
+- Non-summary tasks into activities, including duration, planned/actual dates,
+  percent complete, remaining duration and notes.
+- FS, SS, FF and SF relationships, including lag converted to days.
+- Deterministic BuildPlan UUIDs derived from source SHA-256, entity type and
+  external ID.
+
+Example:
 
 ```sh
 mvn -q exec:java -Dexec.args="--version"
+mvn -q exec:java -Dexec.args="import /path/to/programme.mpp mpp"
+mvn -q exec:java -Dexec.args="import /path/to/programme.xer xer"
 ```
 
-The source entry point supports:
+The interchange envelope is not yet a complete BuildPlan project import.
+Source resources/assignments, working calendars and baselines are explicitly
+reported as pending compatibility issues. Source dates and relationship
+values are retained in the envelope; no BuildPlan schedule recalculation is
+performed. The original input file must be retained by the calling application.
 
-```sh
-mvn -q exec:java -Dexec.args="inspect /path/to/schedule.mpp"
-```
+## Current import boundary
 
-It uses MPXJ's universal reader and reports the imported task count. This is
-a smoke-test only: it does not yet produce a BuildPlan project or claim field
-fidelity.
+- Formats accepted by the CLI: MPP, XER, MSPDI, PMXML, MPX, P3, Asta PP and
+  GanttProject. A format label is required; the MPXJ reader still determines
+  actual file parsing.
+- Unknown file extensions are not guessed.
+- JSON is written to standard output; diagnostics are written to standard error.
+- Input files are read-only.
+- The caller must verify the SHA-256 and preserve the original source file.
 
-## Adapter contract (next implementation slice)
+## Explicit limitations
 
-1. Input: one schedule file, format hint (optional), source filename and
-   SHA-256.
-2. Output: versioned neutral JSON envelope, source format, imported entities,
-   stable external-ID mappings, and a complete compatibility issue list.
-3. Import must preserve the original file outside the adapter.
-4. Unknown or unsupported fields must be reported, never silently dropped.
-5. Export accepts a validated BuildPlan interchange payload and target format.
-6. Conversion must not calculate or silently alter the authoritative schedule.
-7. File operations must use caller-provided temporary paths; never accept
-   arbitrary remote paths from an untrusted browser request.
+The BuildPlan domain model does not yet represent every source field. In
+particular, resource assignments, full working-time calendar rules, multiple
+baseline sets, custom fields, activity codes, constraints and detailed
+Primavera semantics require additional mapping and compatibility tests.
+The adapter emits issues for known unmapped areas; this is not a claim that
+all possible source metadata has been detected.
 
-## Planned first formats
-
-- Read: MPP and Primavera XER, followed by MSPDI XML and PMXML.
-- Write: MSPDI XML and Primavera XER/PMXML.
-- Native MPP writing is not provided by MPXJ.
+Duration conversion to days uses MPXJ project time-unit defaults. This is
+not equivalent to applying each task's full working calendar. Do not use
+these values to recalculate or certify a schedule until calendar conversion
+and reference-schedule comparisons are complete.
 
 ## Required fixture coverage before claiming interoperability
 
@@ -55,5 +68,5 @@ calendars/holidays, constraints, deadlines, resources/assignments, baselines,
 actual dates, physical progress, custom fields, notes, and unsupported-field
 diagnostics. Test imported values against MS Project/P6 reference exports.
 
-No real schedule fixture is committed yet. Do not treat a successful library
-build or a task count as proof of a correct import.
+No real schedule fixture is committed yet. A successful build or a valid JSON
+envelope is not proof of complete field fidelity.
