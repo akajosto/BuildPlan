@@ -24,6 +24,8 @@ export interface Project {
   activities: Activity[];
   relationships: ActivityRelationship[];
   calendars: WorkCalendar[];
+  resources?: Resource[];
+  assignments?: ResourceAssignment[];
   baselines: Baseline[];
   statusUpdates: StatusUpdate[];
 }
@@ -44,6 +46,8 @@ export interface Activity {
   name: string;
   duration: number;
   durationUnit: "day";
+  plannedStart?: string;
+  plannedFinish?: string;
   calendarId?: UUID;
   constraint?: { type: "must-start-on" | "start-no-earlier-than" | "finish-no-later-than"; date: string };
   deadline?: string;
@@ -73,13 +77,65 @@ export interface WorkCalendar {
   workingWeekdays: number[];
   holidays: string[];
   exceptions: Array<{ date: string; working: boolean }>;
+  baseCalendarId?: UUID;
+  defaultCalendar?: boolean;
+  weeklyPattern?: Array<{
+    dayOfWeek: string;
+    dayType: string;
+    workingHours: Array<{ start: string; end: string }>;
+  }>;
+  dateRanges?: Array<{
+    name?: string;
+    fromDate?: string;
+    toDate?: string;
+    working: boolean;
+    workingHours: Array<{ start: string; end: string }>;
+  }>;
+}
+
+export interface Resource {
+  id: UUID;
+  externalIds?: Record<string, string>;
+  parentId?: UUID;
+  code?: string;
+  name: string;
+  type: "work" | "material" | "cost" | "unknown";
+  defaultUnits?: number;
+  maxUnits?: number;
+  standardRateAmount?: number;
+  calendarId?: UUID;
+  notes?: string;
+}
+
+export interface ResourceAssignment {
+  id: UUID;
+  externalIds?: Record<string, string>;
+  activityId: UUID;
+  resourceId: UUID;
+  units: number;
+  workDays: number;
+  actualWorkDays: number;
+  remainingWorkDays: number;
+  cost?: number;
+  start?: string;
+  finish?: string;
+  notes?: string;
 }
 
 export interface Baseline {
   id: UUID;
   name: string;
-  createdAt: string;
-  data: Array<{ activityId: UUID; start: string; finish: string; duration: number }>;
+  baselineNumber?: number;
+  recordedDate?: string;
+  createdAt?: string;
+  data: Array<{
+    activityId: UUID;
+    start?: string;
+    finish?: string;
+    duration?: number;
+    work?: number;
+    cost?: number;
+  }>;
 }
 
 export interface StatusUpdate {
