@@ -44,4 +44,41 @@ class ScheduleImporterTest {
         assertTrue(imported.wbs().isEmpty());
         assertTrue(imported.relationships().isEmpty());
     }
+
+    @Test
+    void mapsCalendarsResourcesAndAssignmentsWithoutPendingWarnings() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Resource-loaded test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+
+        var calendar = source.addDefaultBaseCalendar();
+        calendar.setDefault();
+
+        Resource resource = source.addResource();
+        resource.setName("Concrete gang");
+        resource.setCalendar(calendar);
+
+        var task = source.getTasks().addTask();
+        task.setName("Place concrete");
+        task.setDuration(Duration.getInstance(2, TimeUnit.DAYS));
+        var assignment = task.addResourceAssignment(resource);
+        assignment.setWork(Duration.getInstance(16, TimeUnit.HOURS));
+
+        var imported = ScheduleImporter.importProject(
+            source, "mspdi", "resource-loaded.xml", "resource-fixture"
+        );
+
+        assertEquals(1, imported.calendars().size());
+        assertEquals("Standard", imported.calendars().get(0).name());
+        assertEquals(7, imported.calendars().get(0).weeklyPattern().size());
+        assertEquals(1, imported.resources().size());
+        assertEquals("Concrete gang", imported.resources().get(0).name());
+        assertEquals(1, imported.assignments().size());
+        assertEquals(imported.activities().get(0).id(), imported.assignments().get(0).taskId());
+        assertEquals(imported.resources().get(0).id(), imported.assignments().get(0).resourceId());
+        assertTrue(imported.issues().stream().noneMatch(i ->
+            i.code().equals("RESOURCE_MAPPING_PENDING") ||
+            i.code().equals("CALENDAR_MAPPING_PENDING")));
+    }
+
 }
