@@ -38,3 +38,24 @@ jobs:
 
       - name: Run unit tests
         run: npm test
+
+
+  mpxj-adapter:
+    name: MPXJ adapter compile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: services/mpxj-service/pom.xml
+
+      - name: Compile and package adapter
+        working-directory: services/mpxj-service
+        run: mvn --batch-mode --no-transfer-progress package
