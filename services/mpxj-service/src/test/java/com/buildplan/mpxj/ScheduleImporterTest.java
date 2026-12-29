@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
+import org.mpxj.Duration;
+import org.mpxj.Resource;
+import org.mpxj.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import org.mpxj.ProjectFile;
