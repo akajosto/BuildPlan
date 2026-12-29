@@ -20,9 +20,7 @@ mvn -q package
 java -jar target/mpxj-service-0.1.0-SNAPSHOT.jar --version
 ```
 
-The executable JAR manifest is not yet configured; run the CLI using Maven
-exec or the project classpath until packaging is added. The source entry point
-supports:
+The source entry point supports:
 
 ```sh
 mvn -q exec:java -Dexec.args="inspect /path/to/schedule.mpp"
