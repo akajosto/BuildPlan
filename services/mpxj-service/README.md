@@ -16,8 +16,7 @@ The first vertical slice compiles against MPXJ and provides a read-only
 inspection command:
 
 ```sh
-mvn -q package
-java -jar target/mpxj-service-0.1.0-SNAPSHOT.jar --version
+mvn -q exec:java -Dexec.args="--version"
 ```
 
 The source entry point supports:
