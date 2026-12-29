@@ -16,7 +16,7 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         if (args.length == 1 && "--version".equals(args[0])) {
-            System.out.println("BuildPlan MPXJ adapter 0.3.0-SNAPSHOT (MPXJ 16.12.2)");
+            System.out.println("BuildPlan MPXJ adapter 0.4.0-SNAPSHOT (MPXJ 16.12.2)");
             return;
         }
         if (args.length != 3 || !"import".equals(args[0])) {
