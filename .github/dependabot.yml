@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/services/mpxj-service"
+    target-branch: "develop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Africa/Nairobi"
+    open-pull-requests-limit: 5
+    allow:
+      - dependency-name: "net.sf.mpxj:mpxj"
+    labels:
+      - "dependencies"
+      - "mpxj"
+    commit-message:
+      prefix: "deps(mpxj)"
+      include: "scope"
