@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import org.mpxj.Duration;
 import org.mpxj.Resource;
 import org.mpxj.TimeUnit;
@@ -61,6 +62,7 @@ class ScheduleImporterTest {
         var task = source.getTasks().addTask();
         task.setName("Place concrete");
         task.setDuration(Duration.getInstance(2, TimeUnit.DAYS));
+        task.setCost(new BigDecimal("1250.50"));
         var assignment = task.addResourceAssignment(resource);
         assignment.setWork(Duration.getInstance(16, TimeUnit.HOURS));
 
@@ -74,6 +76,7 @@ class ScheduleImporterTest {
         assertEquals(1, imported.resources().size());
         assertEquals("Concrete gang", imported.resources().get(0).name());
         assertEquals(1, imported.assignments().size());
+        assertEquals(1250.50, imported.activities().get(0).cost());
         assertEquals(imported.activities().get(0).id(), imported.assignments().get(0).taskId());
         assertEquals(imported.resources().get(0).id(), imported.assignments().get(0).resourceId());
         assertTrue(imported.issues().stream().noneMatch(i ->
