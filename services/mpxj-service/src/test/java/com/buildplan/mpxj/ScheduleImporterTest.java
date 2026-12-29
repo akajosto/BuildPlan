@@ -87,24 +87,30 @@ class ScheduleImporterTest {
         ProjectFile source = new ProjectFile();
         source.getProjectProperties().setProjectTitle("Baseline test");
         source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
-        source.getProjectProperties().setBaselineDate(0, LocalDateTime.of(2025, 12, 20, 9, 0));
+        source.getProjectProperties().setBaselineDate(LocalDateTime.of(2025, 12, 20, 9, 0));
+        source.getProjectProperties().setBaselineDate(1, LocalDateTime.of(2025, 12, 22, 9, 0));
 
         var task = source.getTasks().addTask();
         task.setName("Excavate foundation");
         task.setDuration(Duration.getInstance(5, TimeUnit.DAYS));
         task.setStart(LocalDateTime.of(2026, 1, 10, 8, 0));
         task.setFinish(LocalDateTime.of(2026, 1, 14, 17, 0));
-        task.setBaselineStart(0, LocalDateTime.of(2026, 1, 7, 8, 0));
-        task.setBaselineFinish(0, LocalDateTime.of(2026, 1, 11, 17, 0));
-        task.setBaselineDuration(0, Duration.getInstance(4, TimeUnit.DAYS));
+        task.setBaselineStart(LocalDateTime.of(2026, 1, 7, 8, 0));
+        task.setBaselineFinish(LocalDateTime.of(2026, 1, 11, 17, 0));
+        task.setBaselineDuration(Duration.getInstance(4, TimeUnit.DAYS));
+        task.setBaselineStart(1, LocalDateTime.of(2026, 1, 8, 8, 0));
+        task.setBaselineFinish(1, LocalDateTime.of(2026, 1, 12, 17, 0));
+        task.setBaselineDuration(1, Duration.getInstance(4, TimeUnit.DAYS));
 
         var imported = ScheduleImporter.importProject(
             source, "mpp", "baseline-test.mpp", "baseline-fixture"
         );
 
-        assertEquals(1, imported.baselines().size());
+        assertEquals(2, imported.baselines().size());
         assertEquals(0, imported.baselines().get(0).baselineNumber());
         assertEquals("2025-12-20", imported.baselines().get(0).recordedDate());
+        assertEquals(1, imported.baselines().get(1).baselineNumber());
+        assertEquals("2025-12-22", imported.baselines().get(1).recordedDate());
         assertEquals("2026-01-07", imported.baselines().get(0).activities().get(0).plannedStart());
         assertEquals("2026-01-10", imported.activities().get(0).plannedStart());
     }
