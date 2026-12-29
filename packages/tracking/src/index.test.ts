@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateTrackingMetrics } from "./index";
+import { calculateTrackingMetrics, validateStatusUpdate } from "./index";
 
 describe("tracking metrics", () => {
   it("calculates progress variance, SPI and CPI when inputs exist", () => {
@@ -35,5 +35,62 @@ describe("tracking metrics", () => {
         plannedPercent: 20, actualPercent: 20, earnedValue: badValue
       })).toThrow(/earned value/i);
     }
+  });
+});
+
+describe("validateStatusUpdate", () => {
+  const validUpdate = {
+    id: "update-01",
+    dataDate: "2026-12-28",
+    createdAt: "2026-12-28T17:30:00.000Z",
+    author: "Site team",
+    activityUpdates: [{
+      activityId: "ACT-001",
+      actualStart: "2026-12-01",
+      actualFinish: "2026-12-20",
+      percentComplete: 100,
+      physicalPercentComplete: 100,
+      actualQuantity: 125,
+      remainingDuration: 0
+    }]
+  };
+
+  it("accepts a valid snapshot and returns it unchanged", () => {
+    expect(validateStatusUpdate(validUpdate)).toBe(validUpdate);
+  });
+
+  it("rejects impossible dates and actual dates after the data date", () => {
+    expect(() => validateStatusUpdate({ ...validUpdate, dataDate: "2026-02-30" }))
+      .toThrow(/data date/i);
+    expect(() => validateStatusUpdate({
+      ...validUpdate,
+      activityUpdates: [{ ...validUpdate.activityUpdates[0], actualStart: "2026-12-29" }]
+    })).toThrow(/after the data date/i);
+  });
+
+  it("rejects duplicate activity updates and reversed actual dates", () => {
+    expect(() => validateStatusUpdate({
+      ...validUpdate,
+      activityUpdates: [validUpdate.activityUpdates[0], validUpdate.activityUpdates[0]]
+    })).toThrow(/duplicate/i);
+    expect(() => validateStatusUpdate({
+      ...validUpdate,
+      activityUpdates: [{
+        ...validUpdate.activityUpdates[0],
+        actualStart: "2026-12-20",
+        actualFinish: "2026-12-19"
+      }]
+    })).toThrow(/precede/i);
+  });
+
+  it("rejects invalid progress and quantity values", () => {
+    expect(() => validateStatusUpdate({
+      ...validUpdate,
+      activityUpdates: [{ ...validUpdate.activityUpdates[0], physicalPercentComplete: 110 }]
+    })).toThrow(/physical percent/i);
+    expect(() => validateStatusUpdate({
+      ...validUpdate,
+      activityUpdates: [{ ...validUpdate.activityUpdates[0], actualQuantity: -2 }]
+    })).toThrow(/actual quantity/i);
   });
 });
