@@ -73,6 +73,7 @@ public final class ScheduleImporter {
         String id,
         String externalId,
         String wbsId,
+        String calendarExternalId,
         String code,
         String name,
         double durationDays,
@@ -236,6 +237,7 @@ public final class ScheduleImporter {
                 double percent = percent(task.getPercentageComplete());
                 activities.add(new ImportedActivity(
                     ids.get(uid), externalId, wbsId,
+                    task.getCalendarUniqueID() == null ? null : task.getCalendarUniqueID().toString(),
                     valueOr(task.getActivityID(), task.getWBS(), externalId),
                     valueOr(task.getName(), "Unnamed activity " + externalId),
                     duration,
