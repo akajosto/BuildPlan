@@ -47,6 +47,7 @@ public final class ScheduleImporter {
         List<ImportedCalendar> calendars,
         List<ImportedResource> resources,
         List<ImportedAssignment> assignments,
+        List<ImportedBaseline> baselines,
         List<ImportIssue> issues
     ) {}
 
@@ -148,6 +149,25 @@ public final class ScheduleImporter {
         String notes
     ) {}
 
+    public record ImportedBaseline(
+        int baselineNumber,
+        String id,
+        String name,
+        String recordedDate,
+        String projectStart,
+        String projectFinish,
+        List<ImportedActivityBaseline> activities
+    ) {}
+
+    public record ImportedActivityBaseline(
+        String activityId,
+        String plannedStart,
+        String plannedFinish,
+        double durationDays,
+        double workDays,
+        Double cost
+    ) {}
+
     public record ImportIssue(
         String code,
         String severity,
@@ -173,6 +193,7 @@ public final class ScheduleImporter {
         List<ImportedCalendar> calendars = new ArrayList<>();
         List<ImportedResource> resources = new ArrayList<>();
         List<ImportedAssignment> assignments = new ArrayList<>();
+        List<ImportedBaseline> baselines = new ArrayList<>();
 
         for (Task task : file.getTasks()) {
             Integer uid = task.getUniqueID();
@@ -359,10 +380,54 @@ public final class ScheduleImporter {
                 date(assignment.getStart()), date(assignment.getFinish()), assignment.getNotes()
             ));
         }
-        if (!file.getBaselines().isEmpty()) {
-            issues.add(issue("BASELINE_MAPPING_PENDING", "warning", "baseline", null, null,
-                "Source baseline projects are not yet mapped into BuildPlan baselines.",
-                "Keep the original schedule file and do not treat this import as baseline-complete."));
+        Map<Integer, ProjectFile> baselineProjects = file.getBaselines();
+        for (int baselineNumber = 0; baselineNumber <= 10; baselineNumber++) {
+            ProjectFile baselineProject = baselineProjects.get(baselineNumber);
+            List<ImportedActivityBaseline> baselineActivities = new ArrayList<>();
+            boolean hasBaselineData = baselineProject != null;
+            for (Task task : file.getTasks()) {
+                if (task.getSummary() || task.getUniqueID() == null || !ids.containsKey(task.getUniqueID())) continue;
+                LocalDateTime baselineStart = task.getBaselineStart(baselineNumber);
+                LocalDateTime baselineFinish = task.getBaselineFinish(baselineNumber);
+                Duration baselineDuration = task.getBaselineDuration(baselineNumber);
+                Duration baselineWork = task.getBaselineWork(baselineNumber);
+                Number baselineCost = task.getBaselineCost(baselineNumber);
+
+                Task baselineTask = baselineProject == null ? null :
+                    baselineProject.getTaskByUniqueID(task.getUniqueID());
+                if (baselineTask != null) {
+                    if (baselineStart == null) baselineStart = baselineTask.getStart();
+                    if (baselineFinish == null) baselineFinish = baselineTask.getFinish();
+                    if (baselineDuration == null) baselineDuration = baselineTask.getDuration();
+                    if (baselineWork == null) baselineWork = baselineTask.getWork();
+                    if (baselineCost == null) baselineCost = baselineTask.getCost();
+                }
+                if (baselineStart != null || baselineFinish != null || baselineDuration != null ||
+                    baselineWork != null || baselineCost != null) {
+                    hasBaselineData = true;
+                    baselineActivities.add(new ImportedActivityBaseline(
+                        ids.get(task.getUniqueID()), date(baselineStart), date(baselineFinish),
+                        durationDays(baselineDuration, file), durationDays(baselineWork, file),
+                        baselineCost == null ? null : baselineCost.doubleValue()
+                    ));
+                }
+            }
+            LocalDateTime recordedDate = file.getProjectProperties() == null
+                ? null : file.getProjectProperties().getBaselineDate(baselineNumber);
+            if (hasBaselineData || recordedDate != null) {
+                String baselineName = baselineProject == null ? "Baseline " + baselineNumber :
+                    valueOr(baselineProject.getProjectProperties().getProjectTitle(), "Baseline " + baselineNumber);
+                LocalDateTime baselineStart = baselineProject == null ? null :
+                    baselineProject.getProjectProperties().getStartDate();
+                LocalDateTime baselineFinish = baselineProject == null ? null :
+                    baselineProject.getProjectProperties().getFinishDate();
+                baselines.add(new ImportedBaseline(
+                    baselineNumber,
+                    stableId(sourceSha256, "baseline", Integer.toString(baselineNumber)),
+                    baselineName, date(recordedDate), date(baselineStart), date(baselineFinish),
+                    baselineActivities
+                ));
+            }
         }
 
         var properties = file.getProjectProperties();
@@ -391,8 +456,8 @@ public final class ScheduleImporter {
             date(statusDate)
         );
 
-        return new ImportEnvelope(1, "0.3.0-SNAPSHOT", sourceFormat, sourceFileName,
-            sourceSha256, project, wbs, activities, relationships, calendars, resources, assignments, issues);
+        return new ImportEnvelope(1, "0.4.0-SNAPSHOT", sourceFormat, sourceFileName,
+            sourceSha256, project, wbs, activities, relationships, calendars, resources, assignments, baselines, issues);
     }
 
     public static String stableId(String sourceSha256, String entityType, String externalId) {
