@@ -26,6 +26,8 @@ JSON interchange envelope. It currently maps:
   calendar.
 - Task/resource assignments, units, planned/actual/remaining work, cost and
   start/finish dates.
+- Multiple indexed baseline snapshots, kept separate from current activity
+  dates and progress, including baseline dates, duration, work and cost.
 - Deterministic BuildPlan UUIDs derived from source SHA-256, entity type and
   external ID.
 
@@ -38,8 +40,8 @@ mvn -q exec:java -Dexec.args="import /path/to/programme.xer xer"
 ```
 
 The interchange envelope is not yet a complete BuildPlan project import.
-Baselines and date-ranged custom calendar work-week overrides remain explicitly
-reported as pending compatibility issues. Source dates and relationship
+Date-ranged custom calendar work-week overrides remain explicitly reported as
+pending compatibility issues. Source dates and relationship
 values are retained in the envelope; no BuildPlan schedule recalculation is
 performed. The original input file must be retained by the calling application.
 
