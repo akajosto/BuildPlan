@@ -3,6 +3,7 @@ package com.buildplan.mpxj;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.LocalDate;
+import java.time.DayOfWeek;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HexFormat;
@@ -12,7 +13,13 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.mpxj.Duration;
+import org.mpxj.ProjectCalendar;
+import org.mpxj.ProjectCalendarException;
 import org.mpxj.ProjectFile;
+import org.mpxj.ProjectCalendarHours;
+import org.mpxj.LocalTimeRange;
+import org.mpxj.Resource;
+import org.mpxj.ResourceAssignment;
 import org.mpxj.Relation;
 import org.mpxj.RelationType;
 import org.mpxj.Task;
@@ -37,6 +44,9 @@ public final class ScheduleImporter {
         List<ImportedWbs> wbs,
         List<ImportedActivity> activities,
         List<ImportedRelationship> relationships,
+        List<ImportedCalendar> calendars,
+        List<ImportedResource> resources,
+        List<ImportedAssignment> assignments,
         List<ImportIssue> issues
     ) {}
 
@@ -83,6 +93,61 @@ public final class ScheduleImporter {
         double lagDays
     ) {}
 
+    public record ImportedCalendar(
+        String id,
+        String externalId,
+        String name,
+        String parentId,
+        boolean defaultCalendar,
+        List<ImportedCalendarDay> weeklyPattern,
+        List<ImportedCalendarException> exceptions
+    ) {}
+
+    public record ImportedCalendarDay(
+        String dayOfWeek,
+        String dayType,
+        List<ImportedTimeRange> workingHours
+    ) {}
+
+    public record ImportedTimeRange(String start, String end) {}
+
+    public record ImportedCalendarException(
+        String name,
+        String fromDate,
+        String toDate,
+        boolean working,
+        List<ImportedTimeRange> workingHours
+    ) {}
+
+    public record ImportedResource(
+        String id,
+        String externalId,
+        String parentId,
+        String code,
+        String name,
+        String type,
+        double defaultUnits,
+        double maxUnits,
+        Double standardRateAmount,
+        String calendarId,
+        String notes
+    ) {}
+
+    public record ImportedAssignment(
+        String id,
+        String externalId,
+        String taskId,
+        String resourceId,
+        double units,
+        double workDays,
+        double actualWorkDays,
+        double remainingWorkDays,
+        Double cost,
+        String start,
+        String finish,
+        String notes
+    ) {}
+
     public record ImportIssue(
         String code,
         String severity,
@@ -105,6 +170,9 @@ public final class ScheduleImporter {
         List<ImportedWbs> wbs = new ArrayList<>();
         List<ImportedActivity> activities = new ArrayList<>();
         List<ImportedRelationship> relationships = new ArrayList<>();
+        List<ImportedCalendar> calendars = new ArrayList<>();
+        List<ImportedResource> resources = new ArrayList<>();
+        List<ImportedAssignment> assignments = new ArrayList<>();
 
         for (Task task : file.getTasks()) {
             Integer uid = task.getUniqueID();
@@ -196,15 +264,100 @@ public final class ScheduleImporter {
             }
         }
 
-        if (!file.getResources().isEmpty()) {
-            issues.add(issue("RESOURCE_MAPPING_PENDING", "warning", "resource", null, null,
-                "Source resources and assignments are not yet mapped into the BuildPlan resource model.",
-                "Retain the source file; complete resource mapping in a subsequent adapter increment."));
+        Map<Integer, String> calendarIds = new LinkedHashMap<>();
+        for (ProjectCalendar calendar : file.getCalendarsForProject()) {
+            Integer uid = calendar.getUniqueID();
+            if (uid != null) calendarIds.put(uid,
+                stableId(sourceSha256, "calendar", uid.toString()));
         }
-        if (!file.getCalendars().isEmpty()) {
-            issues.add(issue("CALENDAR_MAPPING_PENDING", "warning", "calendar", null, null,
-                "Source working calendars are not yet mapped; durations are represented as MPXJ-converted days.",
-                "Do not recalculate the imported schedule until calendar mapping is completed."));
+        for (ProjectCalendar calendar : file.getCalendarsForProject()) {
+            Integer uid = calendar.getUniqueID();
+            if (uid == null) {
+                issues.add(issue("CALENDAR_WITHOUT_UNIQUE_ID", "warning", "calendar", null, "uniqueId",
+                    "A source calendar has no stable unique ID.",
+                    "Review this calendar manually before relying on its assignments."));
+                continue;
+            }
+            List<ImportedCalendarDay> days = new ArrayList<>();
+            for (DayOfWeek day : DayOfWeek.values()) {
+                ProjectCalendarHours hours = calendar.getHours(day);
+                List<ImportedTimeRange> ranges = timeRanges(hours);
+                days.add(new ImportedCalendarDay(day.name(), calendar.getDayType(day).name(), ranges));
+            }
+            List<ImportedCalendarException> exceptions = new ArrayList<>();
+            for (ProjectCalendarException exception : calendar.getCalendarExceptions()) {
+                for (ProjectCalendarException expanded : exception.getExpandedExceptions()) {
+                    exceptions.add(new ImportedCalendarException(
+                        expanded.getName(),
+                        expanded.getFromDate() == null ? null : expanded.getFromDate().toString(),
+                        expanded.getToDate() == null ? null : expanded.getToDate().toString(),
+                        expanded.getWorking(),
+                        timeRanges(expanded)
+                    ));
+                }
+            }
+            calendars.add(new ImportedCalendar(
+                calendarIds.get(uid), uid.toString(), calendar.getName(),
+                calendar.getParentUniqueID() == null ? null : calendarIds.get(calendar.getParentUniqueID()),
+                calendar.getDefault(), days, exceptions
+            ));
+            if (!calendar.getWorkWeeks().isEmpty()) {
+                issues.add(issue("CUSTOM_CALENDAR_WORKWEEKS_PENDING", "warning", "calendar", uid.toString(),
+                    "workWeeks", "Date-ranged custom work-week definitions are not yet mapped.",
+                    "Review the source calendar's work-week overrides before recalculating this schedule."));
+            }
+        }
+
+        Map<Integer, String> resourceIds = new LinkedHashMap<>();
+        for (Resource resource : file.getResources()) {
+            Integer uid = resource.getUniqueID();
+            if (uid != null) resourceIds.put(uid,
+                stableId(sourceSha256, "resource", uid.toString()));
+        }
+        for (Resource resource : file.getResources()) {
+            Integer uid = resource.getUniqueID();
+            if (uid == null) {
+                issues.add(issue("RESOURCE_WITHOUT_UNIQUE_ID", "warning", "resource", null, "uniqueId",
+                    "A source resource has no stable unique ID.",
+                    "Assign a stable resource identity during import review."));
+                continue;
+            }
+            var rate = resource.getStandardRate();
+            resources.add(new ImportedResource(
+                resourceIds.get(uid), uid.toString(),
+                resource.getParentResourceUniqueID() == null ? null : resourceIds.get(resource.getParentResourceUniqueID()),
+                resource.getCode(), valueOr(resource.getName(), "Unnamed resource " + uid),
+                resource.getType() == null ? null : resource.getType().name(),
+                number(resource.getDefaultUnits()), number(resource.getMaxUnits()),
+                rate == null ? null : rate.getAmount(),
+                resource.getCalendarUniqueID() == null ? null : calendarIds.get(resource.getCalendarUniqueID()),
+                resource.getNotes()
+            ));
+        }
+
+        for (ResourceAssignment assignment : file.getResourceAssignments()) {
+            Integer taskUid = assignment.getTaskUniqueID();
+            Integer resourceUid = assignment.getResourceUniqueID();
+            if (taskUid == null || resourceUid == null ||
+                !ids.containsKey(taskUid) || !resourceIds.containsKey(resourceUid)) {
+                issues.add(issue("ASSIGNMENT_ENDPOINT_UNRESOLVED", "warning", "assignment",
+                    assignment.getUniqueID() == null ? null : assignment.getUniqueID().toString(),
+                    "taskId/resourceId", "A resource assignment has an unresolved task or resource endpoint.",
+                    "Repair or map the missing endpoint before using resource-loaded reports."));
+                continue;
+            }
+            String externalId = assignment.getUniqueID() == null
+                ? taskUid + ":" + resourceUid : assignment.getUniqueID().toString();
+            assignments.add(new ImportedAssignment(
+                stableId(sourceSha256, "assignment", externalId), externalId,
+                ids.get(taskUid), resourceIds.get(resourceUid),
+                number(assignment.getUnits()),
+                durationDays(assignment.getWork(), file),
+                durationDays(assignment.getActualWork(), file),
+                durationDays(assignment.getRemainingWork(), file),
+                assignment.getCost() == null ? null : assignment.getCost().doubleValue(),
+                date(assignment.getStart()), date(assignment.getFinish()), assignment.getNotes()
+            ));
         }
         if (!file.getBaselines().isEmpty()) {
             issues.add(issue("BASELINE_MAPPING_PENDING", "warning", "baseline", null, null,
@@ -238,8 +391,8 @@ public final class ScheduleImporter {
             date(statusDate)
         );
 
-        return new ImportEnvelope(1, "0.2.0-SNAPSHOT", sourceFormat, sourceFileName,
-            sourceSha256, project, wbs, activities, relationships, issues);
+        return new ImportEnvelope(1, "0.3.0-SNAPSHOT", sourceFormat, sourceFileName,
+            sourceSha256, project, wbs, activities, relationships, calendars, resources, assignments, issues);
     }
 
     public static String stableId(String sourceSha256, String entityType, String externalId) {
@@ -261,6 +414,21 @@ public final class ScheduleImporter {
         if (duration == null) return 0.0;
         Duration converted = duration.convertUnits(TimeUnit.DAYS, file.getProjectProperties());
         return converted == null ? 0.0 : converted.getDuration();
+    }
+
+    private static double number(Number value) {
+        return value == null ? 0.0 : value.doubleValue();
+    }
+
+    private static List<ImportedTimeRange> timeRanges(Iterable<LocalTimeRange> hours) {
+        List<ImportedTimeRange> result = new ArrayList<>();
+        if (hours == null) return result;
+        for (LocalTimeRange range : hours) {
+            if (range != null && range.getStart() != null && range.getEnd() != null) {
+                result.add(new ImportedTimeRange(range.getStart().toString(), range.getEnd().toString()));
+            }
+        }
+        return result;
     }
 
     private static double percent(Number value) {
