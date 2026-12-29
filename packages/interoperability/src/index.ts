@@ -66,10 +66,6 @@ export function validateConversionReport(report: ConversionReport): ConversionRe
   if (!Number.isFinite(Date.parse(report.createdAt))) {
     throw new Error("Conversion report requires a valid creation timestamp");
   }
-  if (report.sourceFormat === report.targetFormat) {
-    throw new Error("Source and target formats must differ");
-  }
-
   const mappingKeys = new Set<string>();
   for (const mapping of report.mappings) {
     if (!mapping.buildPlanId.trim() || !mapping.externalId.trim()) {
