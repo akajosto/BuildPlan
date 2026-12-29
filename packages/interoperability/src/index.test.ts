@@ -69,7 +69,7 @@ describe("MPXJ canonical conversion", () => {
       wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0 }],
       activities: [{
         id: "activity-id", externalId: "100", wbsId: "wbs-id",
-        code: "A100", name: "Excavate", durationDays: 5, calendarExternalId: "1",
+        code: "A100", name: "Excavate", durationDays: 5, cost: 1250.5, calendarExternalId: "1",
         plannedStart: "2026-01-05", plannedFinish: "2026-01-09",
         actualStart: "2026-01-05", actualFinish: null,
         percentComplete: 60, remainingDurationDays: 2, notes: "Test activity"
@@ -111,6 +111,7 @@ describe("MPXJ canonical conversion", () => {
 
     const result = convertMpxjEnvelope(envelope, "2026-12-29T12:00:00.000Z");
     expect(result.project?.activities[0].calendarId).toBe("calendar-id");
+    expect(result.project?.activities[0].plannedCost).toBe(1250.5);
     expect(result.project?.resources?.[0].type).toBe("work");
     expect(result.project?.assignments?.[0].activityId).toBe("activity-id");
     expect(result.project?.baselines[0].data[0].start).toBe("2026-01-04");
