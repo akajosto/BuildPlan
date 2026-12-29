@@ -27,7 +27,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       # A lockfile has not yet been committed. npm install is used until
       # the dependency set is pinned and package-lock.json is added.
