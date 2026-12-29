@@ -134,7 +134,7 @@ export interface MpxjImportEnvelope {
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
-    code: string; name: string; durationDays: number; calendarExternalId?: string | null;
+    code: string; name: string; durationDays: number; cost?: number | null; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
@@ -260,6 +260,7 @@ export function convertMpxjEnvelope(
       name: activity.name,
       duration: activity.durationDays,
       durationUnit: "day",
+      plannedCost: activity.cost ?? undefined,
       calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
       plannedFinish: activity.plannedFinish ?? undefined,
