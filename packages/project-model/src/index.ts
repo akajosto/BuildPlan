@@ -46,6 +46,8 @@ export interface Activity {
   name: string;
   duration: number;
   durationUnit: "day";
+  /** Imported or budgeted activity cost; currency is defined at project level. */
+  plannedCost?: number;
   plannedStart?: string;
   plannedFinish?: string;
   calendarId?: UUID;
