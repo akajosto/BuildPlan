@@ -30,6 +30,7 @@ export function calculateFsCpm(tasks: ScheduleTask[], links: ScheduleLink[]): Cp
   const byId = new Map(tasks.map(t => [t.id, t]));
   if (byId.size !== tasks.length) throw new Error("Duplicate task ID");
   for (const task of tasks) {
+    if (!task.id.trim()) throw new Error("Task ID cannot be empty");
     if (!Number.isFinite(task.duration) || task.duration < 0) {
       throw new Error(`Invalid duration for ${task.id}`);
     }
@@ -39,6 +40,9 @@ export function calculateFsCpm(tasks: ScheduleTask[], links: ScheduleLink[]): Cp
       throw new Error("Relationship references an unknown task");
     }
     if (link.predecessorId === link.successorId) throw new Error("Self-dependency is not allowed");
+    if (link.lag !== undefined && !Number.isFinite(link.lag)) {
+      throw new Error("Relationship lag must be a finite number");
+    }
   }
 
   const incoming = new Map(tasks.map(t => [t.id, [] as ScheduleLink[]]));
@@ -51,8 +55,9 @@ export function calculateFsCpm(tasks: ScheduleTask[], links: ScheduleLink[]): Cp
   const indegree = new Map(tasks.map(t => [t.id, incoming.get(t.id)!.length]));
   const queue = tasks.filter(t => indegree.get(t.id) === 0).map(t => t.id);
   const order: string[] = [];
-  while (queue.length) {
-    const id = queue.shift()!;
+  // Use a moving head rather than shift(), avoiding repeated array re-indexing.
+  for (let head = 0; head < queue.length; head++) {
+    const id = queue[head];
     order.push(id);
     for (const edge of outgoing.get(id)!) {
       const next = indegree.get(edge.successorId)! - 1;
