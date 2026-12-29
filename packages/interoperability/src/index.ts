@@ -134,7 +134,7 @@ export interface MpxjImportEnvelope {
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
-    code: string; name: string; durationDays: number; calendarId?: string | null;
+    code: string; name: string; durationDays: number; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
@@ -249,6 +249,7 @@ export function convertMpxjEnvelope(
     });
   }
 
+  const calendarIdByExternalId = new Map(envelope.calendars.map(calendar => [calendar.externalId, calendar.id]));
   const activities: Activity[] = envelope.activities.map(activity => {
     addMapping("activity", activity.id, activity.externalId);
     return {
@@ -259,6 +260,7 @@ export function convertMpxjEnvelope(
       name: activity.name,
       duration: activity.durationDays,
       durationUnit: "day",
+      calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
       plannedFinish: activity.plannedFinish ?? undefined,
       actualStart: activity.actualStart ?? undefined,
