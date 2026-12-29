@@ -387,11 +387,16 @@ public final class ScheduleImporter {
             boolean hasBaselineData = baselineProject != null;
             for (Task task : file.getTasks()) {
                 if (task.getSummary() || task.getUniqueID() == null || !ids.containsKey(task.getUniqueID())) continue;
-                LocalDateTime baselineStart = task.getBaselineStart(baselineNumber);
-                LocalDateTime baselineFinish = task.getBaselineFinish(baselineNumber);
-                Duration baselineDuration = task.getBaselineDuration(baselineNumber);
-                Duration baselineWork = task.getBaselineWork(baselineNumber);
-                Number baselineCost = task.getBaselineCost(baselineNumber);
+                LocalDateTime baselineStart = baselineNumber == 0
+                    ? task.getBaselineStart() : task.getBaselineStart(baselineNumber);
+                LocalDateTime baselineFinish = baselineNumber == 0
+                    ? task.getBaselineFinish() : task.getBaselineFinish(baselineNumber);
+                Duration baselineDuration = baselineNumber == 0
+                    ? task.getBaselineDuration() : task.getBaselineDuration(baselineNumber);
+                Duration baselineWork = baselineNumber == 0
+                    ? task.getBaselineWork() : task.getBaselineWork(baselineNumber);
+                Number baselineCost = baselineNumber == 0
+                    ? task.getBaselineCost() : task.getBaselineCost(baselineNumber);
 
                 Task baselineTask = baselineProject == null ? null :
                     baselineProject.getTaskByUniqueID(task.getUniqueID());
@@ -412,8 +417,10 @@ public final class ScheduleImporter {
                     ));
                 }
             }
-            LocalDateTime recordedDate = file.getProjectProperties() == null
-                ? null : file.getProjectProperties().getBaselineDate(baselineNumber);
+            LocalDateTime recordedDate = file.getProjectProperties() == null ? null :
+                (baselineNumber == 0
+                    ? file.getProjectProperties().getBaselineDate()
+                    : file.getProjectProperties().getBaselineDate(baselineNumber));
             if (hasBaselineData || recordedDate != null) {
                 String baselineName = baselineProject == null ? "Baseline " + baselineNumber :
                     valueOr(baselineProject.getProjectProperties().getProjectTitle(), "Baseline " + baselineNumber);
