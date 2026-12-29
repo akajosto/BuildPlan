@@ -134,7 +134,7 @@ export interface MpxjImportEnvelope {
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
-    code: string; name: string; durationDays: number;
+    code: string; name: string; durationDays: number; calendarId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
@@ -213,7 +213,7 @@ export function convertMpxjEnvelope(
   const issues: CompatibilityIssue[] = envelope.issues.map(issue => ({
     code: issue.code,
     severity: issue.severity,
-    entityType: issue.entityType ?? undefined,
+    entityType: issue.entityType === "task" ? "activity" : (issue.entityType as MappedEntityType | null) ?? undefined,
     externalId: issue.externalId ?? undefined,
     field: issue.field ?? undefined,
     message: issue.message,
@@ -280,7 +280,6 @@ export function convertMpxjEnvelope(
     };
   });
 
-  const calendarIdByExternalId = new Map(envelope.calendars.map(calendar => [calendar.externalId, calendar.id]));
   const dayNumber: Record<string, number> = {
     SUNDAY: 0, MONDAY: 1, TUESDAY: 2, WEDNESDAY: 3,
     THURSDAY: 4, FRIDAY: 5, SATURDAY: 6
@@ -333,7 +332,7 @@ export function convertMpxjEnvelope(
       defaultUnits: resource.defaultUnits,
       maxUnits: resource.maxUnits,
       standardRateAmount: resource.standardRateAmount ?? undefined,
-      calendarId: resource.calendarId ? calendarIdByExternalId.get(resource.calendarId) : undefined,
+      calendarId: resource.calendarId ?? undefined,
       notes: resource.notes ?? undefined
     };
   });
