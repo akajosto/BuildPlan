@@ -124,7 +124,7 @@ const DAY_NAMES = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRID
 const DAY_MS = 86_400_000;
 
 function parseClock(value: string): number {
-  const match = /^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/.exec(value);
+  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
   if (!match) throw new Error(`Invalid calendar time: ${value}`);
   const hours = Number(match[1]), minutes = Number(match[2]), seconds = Number(match[3] ?? 0);
   if (hours > 23 || minutes > 59 || seconds > 59) throw new Error(`Invalid calendar time: ${value}`);
