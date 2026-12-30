@@ -77,6 +77,9 @@ public final class ScheduleImporter {
         String code,
         String name,
         double durationDays,
+        Double sourceDurationValue,
+        String sourceDurationUnit,
+        Double cost,
         String plannedStart,
         String plannedFinish,
         String actualStart,
@@ -92,7 +95,9 @@ public final class ScheduleImporter {
         String predecessorId,
         String successorId,
         String type,
-        double lagDays
+        double lagDays,
+        Double sourceLagValue,
+        String sourceLagUnit
     ) {}
 
     public record ImportedCalendar(
@@ -232,6 +237,11 @@ public final class ScheduleImporter {
                         "The activity is not nested under a summary/WBS task.",
                         "Assign it to a BuildPlan WBS node during import review."));
                 }
+                if (task.getDuration() == null) {
+                    issues.add(issue("TASK_DURATION_MISSING", "warning", "activity", externalId, "duration",
+                        "The source activity has no duration value; the adapter represents it as zero pending review.",
+                        "Confirm whether this is a milestone or restore the intended activity duration before recalculating."));
+                }
                 double duration = durationDays(task.getDuration(), file);
                 double remaining = durationDays(task.getRemainingDuration(), file);
                 double percent = percent(task.getPercentageComplete());
@@ -241,6 +251,9 @@ public final class ScheduleImporter {
                     valueOr(task.getActivityID(), task.getWBS(), externalId),
                     valueOr(task.getName(), "Unnamed activity " + externalId),
                     duration,
+                    task.getDuration() == null ? null : task.getDuration().getDuration(),
+                    task.getDuration() == null || task.getDuration().getUnits() == null ? null : task.getDuration().getUnits().name(),
+                    task.getCost() == null ? null : task.getCost().doubleValue(),
                     date(task.getStart()),
                     date(task.getFinish()),
                     date(task.getActualStart()),
@@ -265,6 +278,16 @@ public final class ScheduleImporter {
                         "Repair the source relationship before importing."));
                     continue;
                 }
+                if (predecessor.getSummary() || successor.getSummary()) {
+                    String summaryRelationId = relation.getUniqueID() == null
+                        ? predecessor.getUniqueID() + "->" + successor.getUniqueID()
+                        : relation.getUniqueID().toString();
+                    issues.add(issue("SUMMARY_TASK_RELATIONSHIP_NOT_IMPORTED", "warning", "relationship",
+                        summaryRelationId, "predecessorId/successorId",
+                        "A relationship involving a summary task was not converted into an activity dependency.",
+                        "Review the summary-level link in the source schedule and, if required, replace it with explicit links between the relevant activities."));
+                    continue;
+                }
                 String type = relationType(relation.getType());
                 if (type == null) {
                     issues.add(issue("UNSUPPORTED_RELATIONSHIP_TYPE", "error", "relationship",
@@ -282,7 +305,9 @@ public final class ScheduleImporter {
                     ids.get(predecessor.getUniqueID()),
                     ids.get(successor.getUniqueID()),
                     type,
-                    durationDays(relation.getLag(), file)
+                    durationDays(relation.getLag(), file),
+                    relation.getLag() == null ? null : relation.getLag().getDuration(),
+                    relation.getLag() == null || relation.getLag().getUnits() == null ? null : relation.getLag().getUnits().name()
                 ));
             }
         }

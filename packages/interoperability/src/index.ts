@@ -134,7 +134,7 @@ export interface MpxjImportEnvelope {
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
-    code: string; name: string; durationDays: number; calendarExternalId?: string | null;
+    code: string; name: string; durationDays: number; sourceDurationValue?: number | null; sourceDurationUnit?: string | null; cost?: number | null; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
@@ -142,7 +142,7 @@ export interface MpxjImportEnvelope {
   }>;
   relationships: Array<{
     id: string; externalId: string; predecessorId: string;
-    successorId: string; type: "FS" | "SS" | "FF" | "SF"; lagDays: number;
+    successorId: string; type: "FS" | "SS" | "FF" | "SF"; lagDays: number; sourceLagValue?: number | null; sourceLagUnit?: string | null;
   }>;
   calendars: Array<{
     id: string; externalId: string; name: string; parentId: string | null;
@@ -250,6 +250,68 @@ export function convertMpxjEnvelope(
   }
 
   const calendarIdByExternalId = new Map(envelope.calendars.map(calendar => [calendar.externalId, calendar.id]));
+  const activityIds = new Set(envelope.activities.map(activity => activity.id));
+  const resourceIds = new Set(envelope.resources.map(resource => resource.id));
+  const wbsIds = new Set(envelope.wbs.map(node => node.id));
+  const calendarIds = new Set(envelope.calendars.map(calendar => calendar.id));
+
+  for (const activity of envelope.activities) {
+    if (activity.wbsId && !wbsIds.has(activity.wbsId)) {
+      issues.push({
+        code: "ACTIVITY_WBS_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "activity", externalId: activity.externalId, field: "wbsId",
+        message: "An activity refers to a WBS node that is not present in the import envelope.",
+        resolution: "Repair the source hierarchy or map the activity to a valid WBS node."
+      });
+    }
+    if (activity.calendarExternalId && !calendarIdByExternalId.has(activity.calendarExternalId)) {
+      issues.push({
+        code: "ACTIVITY_CALENDAR_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "activity", externalId: activity.externalId, field: "calendarExternalId",
+        message: "An activity refers to a calendar that is not present in the import envelope.",
+        resolution: "Restore the missing source calendar or assign a valid calendar during import review."
+      });
+    }
+  }
+  for (const node of envelope.wbs) {
+    if (node.parentId && !wbsIds.has(node.parentId)) {
+      issues.push({
+        code: "WBS_PARENT_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "wbs", externalId: node.externalId, field: "parentId",
+        message: "A WBS node refers to a parent node that is not present in the import envelope.",
+        resolution: "Repair the source WBS hierarchy before approving the import."
+      });
+    }
+  }
+  for (const calendar of envelope.calendars) {
+    if (calendar.parentId && !calendarIds.has(calendar.parentId)) {
+      issues.push({
+        code: "CALENDAR_PARENT_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "calendar", externalId: calendar.externalId, field: "parentId",
+        message: "A calendar refers to a base calendar that is not present in the import envelope.",
+        resolution: "Restore the missing base calendar or review the calendar inheritance before approving the import."
+      });
+    }
+  }
+  for (const resource of envelope.resources) {
+    if (resource.parentId && !resourceIds.has(resource.parentId)) {
+      issues.push({
+        code: "RESOURCE_PARENT_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "resource", externalId: resource.externalId, field: "parentId",
+        message: "A resource refers to a parent resource that is not present in the import envelope.",
+        resolution: "Restore the missing parent resource or repair the resource hierarchy."
+      });
+    }
+    if (resource.calendarId && !calendarIds.has(resource.calendarId)) {
+      issues.push({
+        code: "RESOURCE_CALENDAR_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "resource", externalId: resource.externalId, field: "calendarId",
+        message: "A resource refers to a calendar that is not present in the import envelope.",
+        resolution: "Restore the missing resource calendar or assign a valid calendar during import review."
+      });
+    }
+  }
+
   const activities: Activity[] = envelope.activities.map(activity => {
     addMapping("activity", activity.id, activity.externalId);
     return {
@@ -260,6 +322,9 @@ export function convertMpxjEnvelope(
       name: activity.name,
       duration: activity.durationDays,
       durationUnit: "day",
+      sourceDuration: activity.sourceDurationValue == null || !activity.sourceDurationUnit
+        ? undefined : { value: activity.sourceDurationValue, unit: activity.sourceDurationUnit },
+      plannedCost: activity.cost ?? undefined,
       calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
       plannedFinish: activity.plannedFinish ?? undefined,
@@ -273,12 +338,26 @@ export function convertMpxjEnvelope(
     };
   });
 
+  for (const relation of envelope.relationships) {
+    if (!activityIds.has(relation.predecessorId) || !activityIds.has(relation.successorId)) {
+      issues.push({
+        code: "RELATIONSHIP_ENDPOINT_UNRESOLVED", severity: "error",
+        entityType: "relationship", externalId: relation.externalId,
+        field: "predecessorId/successorId",
+        message: "A relationship endpoint does not resolve to an imported activity.",
+        resolution: "Review links to summary tasks or missing activities in the source schedule."
+      });
+    }
+  }
+
   const relationships: ActivityRelationship[] = envelope.relationships.map(relation => {
     addMapping("relationship", relation.id, relation.externalId);
     return {
       id: relation.id, predecessorId: relation.predecessorId,
       successorId: relation.successorId, type: relation.type,
-      lag: relation.lagDays, lagUnit: "day"
+      lag: relation.lagDays, lagUnit: "day",
+      sourceLag: relation.sourceLagValue == null || !relation.sourceLagUnit
+        ? undefined : { value: relation.sourceLagValue, unit: relation.sourceLagUnit }
     };
   });
 
@@ -339,6 +418,18 @@ export function convertMpxjEnvelope(
     };
   });
 
+  for (const assignment of envelope.assignments) {
+    if (!activityIds.has(assignment.taskId) || !resourceIds.has(assignment.resourceId)) {
+      issues.push({
+        code: "ASSIGNMENT_ENDPOINT_UNRESOLVED", severity: "error",
+        entityType: "assignment", externalId: assignment.externalId,
+        field: "taskId/resourceId",
+        message: "A resource assignment refers to a missing activity or resource.",
+        resolution: "Restore the missing source entity or repair the assignment before approving the import."
+      });
+    }
+  }
+
   const assignments: ResourceAssignment[] = envelope.assignments.map(assignment => {
     addMapping("assignment", assignment.id, assignment.externalId);
     return {
@@ -356,6 +447,20 @@ export function convertMpxjEnvelope(
       notes: assignment.notes ?? undefined
     };
   });
+
+  for (const baseline of envelope.baselines) {
+    for (const item of baseline.activities) {
+      if (!activityIds.has(item.activityId)) {
+        issues.push({
+          code: "BASELINE_ACTIVITY_REFERENCE_UNRESOLVED", severity: "error",
+          entityType: "baseline", externalId: String(baseline.baselineNumber),
+          field: "activityId",
+          message: "A baseline record refers to an activity that is not present in the import envelope.",
+          resolution: "Restore the missing activity or exclude the orphan baseline record during import review."
+        });
+      }
+    }
+  }
 
   const baselines: Baseline[] = envelope.baselines.map(baseline => {
     addMapping("baseline", baseline.id, String(baseline.baselineNumber));

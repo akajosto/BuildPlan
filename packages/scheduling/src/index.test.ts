@@ -76,3 +76,49 @@ describe("calculateFsCpm", () => {
       .toThrow(/duration/i);
   });
 });
+
+
+import { addWorkingHours, workingHoursBetween, type WorkingCalendar } from "./index";
+
+describe("calendar working-time arithmetic", () => {
+  const calendar: WorkingCalendar = {
+    id: "standard-8h",
+    weeklyPattern: [
+      ...(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] as const).map(dayOfWeek => ({
+        dayOfWeek, dayType: "WORKING", workingHours: [{ start: "08:00", end: "12:00" }, { start: "13:00", end: "17:00" }]
+      })),
+      { dayOfWeek: "SATURDAY", dayType: "NON_WORKING", workingHours: [] },
+      { dayOfWeek: "SUNDAY", dayType: "NON_WORKING", workingHours: [] }
+    ],
+    dateRanges: [{ fromDate: "2026-01-07", toDate: "2026-01-07", working: false, workingHours: [] }]
+  };
+
+  it("adds hours across lunch and non-working time", () => {
+    expect(addWorkingHours("2026-01-05T11:00:00.000Z", 3, calendar))
+      .toBe("2026-01-05T15:00:00.000Z");
+    expect(addWorkingHours("2026-01-06T16:00:00.000Z", 4, calendar))
+      .toBe("2026-01-08T11:00:00.000Z");
+  });
+
+  it("moves backwards over non-working time", () => {
+    expect(addWorkingHours("2026-01-08T09:00:00.000Z", -2, calendar))
+      .toBe("2026-01-06T16:00:00.000Z");
+  });
+
+  it("counts working hours and honours date-range exceptions", () => {
+    expect(workingHoursBetween("2026-01-05T08:00:00.000Z", "2026-01-08T17:00:00.000Z", calendar))
+      .toBe(24);
+  });
+
+  it("rejects invalid timestamps, durations and calendar clock values", () => {
+    expect(() => addWorkingHours("not-a-date", 1, calendar)).toThrow(/timestamp/i);
+    expect(() => addWorkingHours("2026-01-05T08:00:00Z", Number.NaN, calendar)).toThrow(/finite/i);
+    const invalidCalendar: WorkingCalendar = {
+      ...calendar,
+      weeklyPattern: calendar.weeklyPattern.map(day => day.dayOfWeek === "MONDAY"
+        ? { ...day, workingHours: [{ start: "25:00", end: "26:00" }] }
+        : day)
+    };
+    expect(() => addWorkingHours("2026-01-05T08:00:00Z", 1, invalidCalendar)).toThrow(/calendar time/i);
+  });
+});
