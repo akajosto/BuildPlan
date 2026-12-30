@@ -139,6 +139,20 @@ describe("MPXJ canonical conversion", () => {
       issue.code === "RELATIONSHIP_ENDPOINT_UNRESOLVED" && issue.severity === "error"
     )).toBe(true);
     expect(assessConversion(invalidResult.report).blocking).toBe(true);
+
+    const invalidReferences = {
+      ...envelope,
+      calendars: envelope.calendars.map(calendar => ({ ...calendar, parentId: "missing-calendar" })),
+      resources: envelope.resources.map(resource => ({
+        ...resource, parentId: "missing-resource", calendarId: "missing-calendar"
+      }))
+    };
+    const referenceResult = convertMpxjEnvelope(invalidReferences, "2026-12-29T12:00:00.000Z");
+    const referenceCodes = referenceResult.report.issues.map(issue => issue.code);
+    expect(referenceCodes).toContain("CALENDAR_PARENT_REFERENCE_UNRESOLVED");
+    expect(referenceCodes).toContain("RESOURCE_PARENT_REFERENCE_UNRESOLVED");
+    expect(referenceCodes).toContain("RESOURCE_CALENDAR_REFERENCE_UNRESOLVED");
+    expect(assessConversion(referenceResult.report).blocking).toBe(true);
   });
 
   it("blocks canonical project creation when no start date can be established", () => {
