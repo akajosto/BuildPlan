@@ -291,4 +291,29 @@ describe("calendar-aware backward pass and float", () => {
     expect(result.tasks.find(task => task.id === "A")?.totalFloatHours).toBe(2);
     expect(result.tasks.find(task => task.id === "B")?.totalFloatHours).toBe(2);
   });
+
+  it("backs a finish constraint off a predecessor lunch break", () => {
+    const continuous: WorkingCalendar = {
+      id: "continuous-day",
+      weeklyPattern: [
+        ...(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] as const).map(dayOfWeek => ({
+          dayOfWeek, dayType: "WORKING", workingHours: [{ start: "08:00", end: "17:00" }]
+        })),
+        { dayOfWeek: "SATURDAY", dayType: "NON_WORKING", workingHours: [] },
+        { dayOfWeek: "SUNDAY", dayType: "NON_WORKING", workingHours: [] }
+      ]
+    };
+    const result = calculateCalendarCpm(
+      [
+        { id: "A", durationHours: 1, calendarId: "weekday" },
+        { id: "B", durationHours: 1, calendarId: "continuous-day" },
+        { id: "C", durationHours: 5.5, calendarId: "continuous-day" }
+      ],
+      [{ predecessorId: "A", successorId: "B", type: "FS" }],
+      { projectStart: "2026-01-05T08:00:00.000Z", calendars: [calendar, continuous] }
+    );
+    expect(result.tasks.find(task => task.id === "B")?.lateStart).toBe("2026-01-05T12:30:00.000Z");
+    expect(result.tasks.find(task => task.id === "A")?.lateStart).toBe("2026-01-05T11:00:00.000Z");
+    expect(result.tasks.find(task => task.id === "A")?.lateFinish).toBe("2026-01-05T12:00:00.000Z");
+  });
 });
