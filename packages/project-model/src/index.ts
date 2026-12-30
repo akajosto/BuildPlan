@@ -46,6 +46,8 @@ export interface Activity {
   name: string;
   duration: number;
   durationUnit: "day";
+  /** Original MPXJ value retained alongside the approximate day conversion. */
+  sourceDuration?: { value: number; unit: string };
   /** Imported or budgeted activity cost; currency is defined at project level. */
   plannedCost?: number;
   plannedStart?: string;
@@ -71,6 +73,8 @@ export interface ActivityRelationship {
   type: RelationshipType;
   lag: number;
   lagUnit: "day";
+  /** Original MPXJ value retained alongside the approximate day conversion. */
+  sourceLag?: { value: number; unit: string };
 }
 
 export interface WorkCalendar {
