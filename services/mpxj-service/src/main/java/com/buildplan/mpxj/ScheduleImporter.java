@@ -267,6 +267,16 @@ public final class ScheduleImporter {
                         "Repair the source relationship before importing."));
                     continue;
                 }
+                if (predecessor.getSummary() || successor.getSummary()) {
+                    String summaryRelationId = relation.getUniqueID() == null
+                        ? predecessor.getUniqueID() + "->" + successor.getUniqueID()
+                        : relation.getUniqueID().toString();
+                    issues.add(issue("SUMMARY_TASK_RELATIONSHIP_NOT_IMPORTED", "warning", "relationship",
+                        summaryRelationId, "predecessorId/successorId",
+                        "A relationship involving a summary task was not converted into an activity dependency.",
+                        "Review the summary-level link in the source schedule and, if required, replace it with explicit links between the relevant activities."));
+                    continue;
+                }
                 String type = relationType(relation.getType());
                 if (type == null) {
                     issues.add(issue("UNSUPPORTED_RELATIONSHIP_TYPE", "error", "relationship",
