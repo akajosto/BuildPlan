@@ -330,4 +330,27 @@ describe("calendar-aware backward pass and float", () => {
     expect(result.tasks.find(task => task.id === "A")?.totalFloatHours).toBe(0);
     expect(result.tasks.find(task => task.id === "B")?.totalFloatHours).toBe(0);
   });
+
+  it("keeps a terminal zero-duration milestone on a working-time boundary", () => {
+    const continuous: WorkingCalendar = {
+      id: "continuous-day",
+      weeklyPattern: [
+        ...(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] as const).map(dayOfWeek => ({
+          dayOfWeek, dayType: "WORKING", workingHours: [{ start: "08:00", end: "17:00" }]
+        })),
+        { dayOfWeek: "SATURDAY", dayType: "NON_WORKING", workingHours: [] },
+        { dayOfWeek: "SUNDAY", dayType: "NON_WORKING", workingHours: [] }
+      ]
+    };
+    const result = calculateCalendarCpm(
+      [
+        { id: "M", durationHours: 0, calendarId: "weekday" },
+        { id: "A", durationHours: 4.5, calendarId: "continuous-day" }
+      ],
+      [],
+      { projectStart: "2026-01-05T08:00:00.000Z", calendars: [calendar, continuous] }
+    );
+    expect(result.projectFinish).toBe("2026-01-05T12:30:00.000Z");
+    expect(result.tasks.find(task => task.id === "M")?.lateStart).toBe("2026-01-05T12:00:00.000Z");
+  });
 });
