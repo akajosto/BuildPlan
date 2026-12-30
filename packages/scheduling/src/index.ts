@@ -443,7 +443,7 @@ export function calculateCalendarCpm(
         } else {
           candidate = addWorkingHours(new Date(successorLateFinish).toISOString(), -lag, lagCalendar);
         }
-        const candidateMs = new Date(candidate).getTime();
+        const candidateMs = new Date(previousWorkingBoundary(candidate, taskCalendar)).getTime();
         if (!Number.isFinite(candidateMs)) throw new Error("Invalid backward-pass date");
         latestStart = Math.min(latestStart, candidateMs);
       }
@@ -477,4 +477,35 @@ export function calculateCalendarCpm(
     projectElapsedHours: (projectFinishMs - new Date(projectStart).getTime()) / 3_600_000,
     criticalTaskIds: result.filter(task => task.critical).map(task => task.id)
   };
+}
+
+
+/**
+ * Returns the latest working-time boundary not later than the supplied instant.
+ * Shift-end boundaries are retained: a task may be constrained to finish/start
+ * at a shift boundary, while positive duration arithmetic resumes at the next
+ * working interval.
+ */
+function previousWorkingBoundary(valueIso: string, calendar: WorkingCalendar): string {
+  const value = new Date(valueIso);
+  if (Number.isNaN(value.getTime())) throw new Error("Invalid backward-pass timestamp");
+  let cursor = value.getTime();
+  for (let days = 0; days < 36600; days++) {
+    const date = new Date(cursor);
+    const midnight = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const intervals = dayIntervals(date, calendar);
+    for (const [from, to] of intervals) {
+      const intervalStart = midnight + from;
+      const intervalEnd = midnight + to;
+      if (cursor >= intervalStart && cursor <= intervalEnd) return new Date(cursor).toISOString();
+      if (cursor > intervalEnd) continue;
+      if (cursor < intervalStart) break;
+    }
+    const earlier = intervals.filter(([, to]) => midnight + to < cursor);
+    if (earlier.length) {
+      return new Date(midnight + earlier[earlier.length - 1][1]).toISOString();
+    }
+    cursor = midnight - 1;
+  }
+  throw new Error("Calendar has no prior working boundary within 100 years");
 }
