@@ -77,6 +77,8 @@ class ScheduleImporterTest {
         assertEquals("Concrete gang", imported.resources().get(0).name());
         assertEquals(1, imported.assignments().size());
         assertEquals(1250.50, imported.activities().get(0).cost());
+        assertEquals(2.0, imported.activities().get(0).sourceDurationValue());
+        assertEquals("DAYS", imported.activities().get(0).sourceDurationUnit());
         assertEquals(imported.activities().get(0).id(), imported.assignments().get(0).taskId());
         assertEquals(imported.resources().get(0).id(), imported.assignments().get(0).resourceId());
         assertTrue(imported.issues().stream().noneMatch(i ->
