@@ -433,15 +433,19 @@ export function calculateCalendarCpm(
         let candidate: string;
 
         if (link.type === "FS") {
-          const latestPredFinish = addWorkingHours(new Date(successorLateStart).toISOString(), -lag, lagCalendar);
+          const finishBound = addWorkingHours(new Date(successorLateStart).toISOString(), -lag, lagCalendar);
+          const latestPredFinish = previousWorkingBoundary(finishBound, taskCalendar);
           candidate = addWorkingHours(latestPredFinish, -task.durationHours, taskCalendar);
         } else if (link.type === "SS") {
-          candidate = addWorkingHours(new Date(successorLateStart).toISOString(), -lag, lagCalendar);
+          const startBound = addWorkingHours(new Date(successorLateStart).toISOString(), -lag, lagCalendar);
+          candidate = previousWorkingBoundary(startBound, taskCalendar);
         } else if (link.type === "FF") {
-          const latestPredFinish = addWorkingHours(new Date(successorLateFinish).toISOString(), -lag, lagCalendar);
+          const finishBound = addWorkingHours(new Date(successorLateFinish).toISOString(), -lag, lagCalendar);
+          const latestPredFinish = previousWorkingBoundary(finishBound, taskCalendar);
           candidate = addWorkingHours(latestPredFinish, -task.durationHours, taskCalendar);
         } else {
-          candidate = addWorkingHours(new Date(successorLateFinish).toISOString(), -lag, lagCalendar);
+          const startBound = addWorkingHours(new Date(successorLateFinish).toISOString(), -lag, lagCalendar);
+          candidate = previousWorkingBoundary(startBound, taskCalendar);
         }
         const candidateMs = new Date(previousWorkingBoundary(candidate, taskCalendar)).getTime();
         if (!Number.isFinite(candidateMs)) throw new Error("Invalid backward-pass date");
