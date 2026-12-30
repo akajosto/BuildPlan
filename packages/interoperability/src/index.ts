@@ -134,7 +134,7 @@ export interface MpxjImportEnvelope {
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
-    code: string; name: string; durationDays: number; cost?: number | null; calendarExternalId?: string | null;
+    code: string; name: string; durationDays: number; sourceDurationValue?: number | null; sourceDurationUnit?: string | null; cost?: number | null; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
@@ -142,7 +142,7 @@ export interface MpxjImportEnvelope {
   }>;
   relationships: Array<{
     id: string; externalId: string; predecessorId: string;
-    successorId: string; type: "FS" | "SS" | "FF" | "SF"; lagDays: number;
+    successorId: string; type: "FS" | "SS" | "FF" | "SF"; lagDays: number; sourceLagValue?: number | null; sourceLagUnit?: string | null;
   }>;
   calendars: Array<{
     id: string; externalId: string; name: string; parentId: string | null;
@@ -322,6 +322,8 @@ export function convertMpxjEnvelope(
       name: activity.name,
       duration: activity.durationDays,
       durationUnit: "day",
+      sourceDuration: activity.sourceDurationValue == null || !activity.sourceDurationUnit
+        ? undefined : { value: activity.sourceDurationValue, unit: activity.sourceDurationUnit },
       plannedCost: activity.cost ?? undefined,
       calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
@@ -353,7 +355,9 @@ export function convertMpxjEnvelope(
     return {
       id: relation.id, predecessorId: relation.predecessorId,
       successorId: relation.successorId, type: relation.type,
-      lag: relation.lagDays, lagUnit: "day"
+      lag: relation.lagDays, lagUnit: "day",
+      sourceLag: relation.sourceLagValue == null || !relation.sourceLagUnit
+        ? undefined : { value: relation.sourceLagValue, unit: relation.sourceLagUnit }
     };
   });
 
