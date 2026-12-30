@@ -76,7 +76,7 @@ describe("MPXJ canonical conversion", () => {
       }],
       relationships: [{
         id: "relationship-id", externalId: "REL-1",
-        predecessorId: "activity-id", successorId: "activity-id",
+        predecessorId: "activity-id", successorId: "activity-2",
         type: "SF" as const, lagDays: -0.5
       }],
       calendars: [{
