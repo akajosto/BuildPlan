@@ -421,7 +421,8 @@ export function calculateCalendarCpm(
 
     if (successors.length === 0) {
       const terminalFinish = addWorkingHours(forward.projectFinish, 0, taskCalendar);
-      latestStart = new Date(addWorkingHours(terminalFinish, -task.durationHours, taskCalendar)).getTime();
+      const terminalStart = addWorkingHours(terminalFinish, -task.durationHours, taskCalendar);
+      latestStart = new Date(previousWorkingBoundary(terminalStart, taskCalendar)).getTime();
     } else {
       for (const link of successors) {
         const successorTask = byId.get(link.successorId)!;
