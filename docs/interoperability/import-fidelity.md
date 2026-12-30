@@ -20,7 +20,7 @@ BuildPlan must not present an imported schedule as fully equivalent merely becau
 
 ## Duration and lag policy
 
-The current adapter converts MPXJ durations and relationship lags to days using the project properties. This is a normalised interchange value, not proof that the value is equivalent to a working-day duration under every activity calendar.
+The current adapter converts MPXJ durations and relationship lags to days using the project properties. MPXJ documents this conversion as approximate and explicitly states that it does not account for calendar details. BuildPlan now also retains the original MPXJ numeric value and unit beside the normalised day value, so the source representation is not discarded. The normalised value is still not proof that it is equivalent to a working-day duration under every activity calendar.
 
 An 8-hour project day and a 10-hour activity calendar can produce different day-equivalent values. Resource calendars, exceptions, shifts and custom work weeks can also affect the interpretation of work and lag.
 
