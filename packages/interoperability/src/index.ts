@@ -253,6 +253,7 @@ export function convertMpxjEnvelope(
   const activityIds = new Set(envelope.activities.map(activity => activity.id));
   const resourceIds = new Set(envelope.resources.map(resource => resource.id));
   const wbsIds = new Set(envelope.wbs.map(node => node.id));
+  const calendarIds = new Set(envelope.calendars.map(calendar => calendar.id));
 
   for (const activity of envelope.activities) {
     if (activity.wbsId && !wbsIds.has(activity.wbsId)) {
@@ -279,6 +280,34 @@ export function convertMpxjEnvelope(
         entityType: "wbs", externalId: node.externalId, field: "parentId",
         message: "A WBS node refers to a parent node that is not present in the import envelope.",
         resolution: "Repair the source WBS hierarchy before approving the import."
+      });
+    }
+  }
+  for (const calendar of envelope.calendars) {
+    if (calendar.parentId && !calendarIds.has(calendar.parentId)) {
+      issues.push({
+        code: "CALENDAR_PARENT_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "calendar", externalId: calendar.externalId, field: "parentId",
+        message: "A calendar refers to a base calendar that is not present in the import envelope.",
+        resolution: "Restore the missing base calendar or review the calendar inheritance before approving the import."
+      });
+    }
+  }
+  for (const resource of envelope.resources) {
+    if (resource.parentId && !resourceIds.has(resource.parentId)) {
+      issues.push({
+        code: "RESOURCE_PARENT_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "resource", externalId: resource.externalId, field: "parentId",
+        message: "A resource refers to a parent resource that is not present in the import envelope.",
+        resolution: "Restore the missing parent resource or repair the resource hierarchy."
+      });
+    }
+    if (resource.calendarId && !calendarIds.has(resource.calendarId)) {
+      issues.push({
+        code: "RESOURCE_CALENDAR_REFERENCE_UNRESOLVED", severity: "error",
+        entityType: "resource", externalId: resource.externalId, field: "calendarId",
+        message: "A resource refers to a calendar that is not present in the import envelope.",
+        resolution: "Restore the missing resource calendar or assign a valid calendar during import review."
       });
     }
   }
