@@ -253,7 +253,6 @@ export function convertMpxjEnvelope(
   const activityIds = new Set(envelope.activities.map(activity => activity.id));
   const resourceIds = new Set(envelope.resources.map(resource => resource.id));
   const wbsIds = new Set(envelope.wbs.map(node => node.id));
-  const calendarIds = new Set(envelope.calendars.map(calendar => calendar.id));
 
   for (const activity of envelope.activities) {
     if (activity.wbsId && !wbsIds.has(activity.wbsId)) {
