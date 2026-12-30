@@ -110,8 +110,15 @@ describe("calendar working-time arithmetic", () => {
       .toBe(24);
   });
 
-  it("rejects invalid timestamps and non-finite durations", () => {
+  it("rejects invalid timestamps, durations and calendar clock values", () => {
     expect(() => addWorkingHours("not-a-date", 1, calendar)).toThrow(/timestamp/i);
     expect(() => addWorkingHours("2026-01-05T08:00:00Z", Number.NaN, calendar)).toThrow(/finite/i);
+    const invalidCalendar: WorkingCalendar = {
+      ...calendar,
+      weeklyPattern: calendar.weeklyPattern.map(day => day.dayOfWeek === "MONDAY"
+        ? { ...day, workingHours: [{ start: "25:00", end: "26:00" }] }
+        : day)
+    };
+    expect(() => addWorkingHours("2026-01-05T08:00:00Z", 1, invalidCalendar)).toThrow(/calendar time/i);
   });
 });
