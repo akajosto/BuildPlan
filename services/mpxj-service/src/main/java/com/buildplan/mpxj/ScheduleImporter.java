@@ -77,6 +77,8 @@ public final class ScheduleImporter {
         String code,
         String name,
         double durationDays,
+        Double sourceDurationValue,
+        String sourceDurationUnit,
         Double cost,
         String plannedStart,
         String plannedFinish,
@@ -93,7 +95,9 @@ public final class ScheduleImporter {
         String predecessorId,
         String successorId,
         String type,
-        double lagDays
+        double lagDays,
+        Double sourceLagValue,
+        String sourceLagUnit
     ) {}
 
     public record ImportedCalendar(
@@ -247,6 +251,8 @@ public final class ScheduleImporter {
                     valueOr(task.getActivityID(), task.getWBS(), externalId),
                     valueOr(task.getName(), "Unnamed activity " + externalId),
                     duration,
+                    task.getDuration() == null ? null : task.getDuration().getDuration(),
+                    task.getDuration() == null || task.getDuration().getUnits() == null ? null : task.getDuration().getUnits().name(),
                     task.getCost() == null ? null : task.getCost().doubleValue(),
                     date(task.getStart()),
                     date(task.getFinish()),
@@ -299,7 +305,9 @@ public final class ScheduleImporter {
                     ids.get(predecessor.getUniqueID()),
                     ids.get(successor.getUniqueID()),
                     type,
-                    durationDays(relation.getLag(), file)
+                    durationDays(relation.getLag(), file),
+                    relation.getLag() == null ? null : relation.getLag().getDuration(),
+                    relation.getLag() == null || relation.getLag().getUnits() == null ? null : relation.getLag().getUnits().name()
                 ));
             }
         }
