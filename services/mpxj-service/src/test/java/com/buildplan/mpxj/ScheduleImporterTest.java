@@ -86,6 +86,25 @@ class ScheduleImporterTest {
 
 
     @Test
+    void reportsMissingActivityDurationInsteadOfSilentlyTreatingItAsVerifiedZero() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Missing duration test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+
+        var task = source.getTasks().addTask();
+        task.setName("Unspecified duration");
+
+        var imported = ScheduleImporter.importProject(
+            source, "mpp", "missing-duration.mpp", "missing-duration-fixture"
+        );
+
+        assertEquals(1, imported.activities().size());
+        assertEquals(0.0, imported.activities().get(0).durationDays());
+        assertTrue(imported.issues().stream().anyMatch(i ->
+            i.code().equals("TASK_DURATION_MISSING") && i.severity().equals("warning")));
+    }
+
+    @Test
     void mapsIndexedBaselineValuesSeparatelyFromCurrentActivityValues() {
         ProjectFile source = new ProjectFile();
         source.getProjectProperties().setProjectTitle("Baseline test");
