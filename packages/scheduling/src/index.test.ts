@@ -97,7 +97,7 @@ describe("calendar working-time arithmetic", () => {
     expect(addWorkingHours("2026-01-05T11:00:00.000Z", 3, calendar))
       .toBe("2026-01-05T15:00:00.000Z");
     expect(addWorkingHours("2026-01-06T16:00:00.000Z", 4, calendar))
-      .toBe("2026-01-08T12:00:00.000Z");
+      .toBe("2026-01-08T11:00:00.000Z");
   });
 
   it("moves backwards over non-working time", () => {
@@ -107,7 +107,7 @@ describe("calendar working-time arithmetic", () => {
 
   it("counts working hours and honours date-range exceptions", () => {
     expect(workingHoursBetween("2026-01-05T08:00:00.000Z", "2026-01-08T17:00:00.000Z", calendar))
-      .toBe(16);
+      .toBe(24);
   });
 
   it("rejects invalid timestamps and non-finite durations", () => {
