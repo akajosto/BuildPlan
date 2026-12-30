@@ -316,4 +316,18 @@ describe("calendar-aware backward pass and float", () => {
     expect(result.tasks.find(task => task.id === "A")?.lateStart).toBe("2026-01-05T11:00:00.000Z");
     expect(result.tasks.find(task => task.id === "A")?.lateFinish).toBe("2026-01-05T12:00:00.000Z");
   });
+
+  it("supports negative working-time lag in forward and backward passes", () => {
+    const result = calculateCalendarCpm(
+      [
+        { id: "A", durationHours: 4, calendarId: "weekday" },
+        { id: "B", durationHours: 2, calendarId: "weekday" }
+      ],
+      [{ predecessorId: "A", successorId: "B", type: "FS", lagHours: -1 }],
+      { projectStart: "2026-01-05T08:00:00.000Z", calendars: [calendar] }
+    );
+    expect(result.tasks.find(task => task.id === "B")?.earlyStart).toBe("2026-01-05T11:00:00.000Z");
+    expect(result.tasks.find(task => task.id === "A")?.totalFloatHours).toBe(0);
+    expect(result.tasks.find(task => task.id === "B")?.totalFloatHours).toBe(0);
+  });
 });
