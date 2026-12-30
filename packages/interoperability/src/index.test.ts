@@ -73,6 +73,12 @@ describe("MPXJ canonical conversion", () => {
         plannedStart: "2026-01-05", plannedFinish: "2026-01-09",
         actualStart: "2026-01-05", actualFinish: null,
         percentComplete: 60, remainingDurationDays: 2, notes: "Test activity"
+      }, {
+        id: "activity-2", externalId: "101", wbsId: "wbs-id",
+        code: "A101", name: "Prepare formwork", durationDays: 3,
+        calendarExternalId: "1", plannedStart: "2026-01-12",
+        plannedFinish: "2026-01-14", actualStart: null, actualFinish: null,
+        percentComplete: 0, remainingDurationDays: 3, notes: null
       }],
       relationships: [{
         id: "relationship-id", externalId: "REL-1",
