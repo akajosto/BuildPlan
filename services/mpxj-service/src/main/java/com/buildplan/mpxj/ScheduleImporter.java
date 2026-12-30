@@ -233,6 +233,11 @@ public final class ScheduleImporter {
                         "The activity is not nested under a summary/WBS task.",
                         "Assign it to a BuildPlan WBS node during import review."));
                 }
+                if (task.getDuration() == null) {
+                    issues.add(issue("TASK_DURATION_MISSING", "warning", "activity", externalId, "duration",
+                        "The source activity has no duration value; the adapter represents it as zero pending review.",
+                        "Confirm whether this is a milestone or restore the intended activity duration before recalculating."));
+                }
                 double duration = durationDays(task.getDuration(), file);
                 double remaining = durationDays(task.getRemainingDuration(), file);
                 double percent = percent(task.getPercentageComplete());
