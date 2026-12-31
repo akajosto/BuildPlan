@@ -316,6 +316,7 @@ export function convertMpxjEnvelope(
         .map(exception => ({ date: exception.fromDate as string, working: exception.working })),
       baseCalendarId: calendar.parentId ?? undefined,
       defaultCalendar: calendar.defaultCalendar,
+      minutesPerDay: calendar.minutesPerDay ?? undefined,
       weeklyPattern: calendar.weeklyPattern,
       dateRanges
     };
