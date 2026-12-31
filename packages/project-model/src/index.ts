@@ -60,6 +60,10 @@ export interface Activity {
   plannedFinish?: string;
   /** Source planned activity cost; currency is defined at project level. */
   plannedCost?: number;
+  /** Source scheduler slack values, retained in project-day units for audit. */
+  sourceTotalSlackDays?: number;
+  sourceFreeSlackDays?: number;
+  sourceCritical?: boolean;
   calendarId?: UUID;
   constraint?: { type: "must-start-on" | "start-no-earlier-than" | "finish-no-later-than"; date: string };
   deadline?: string;
