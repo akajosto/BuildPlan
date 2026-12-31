@@ -514,3 +514,7 @@ function previousWorkingBoundary(valueIso: string, calendar: WorkingCalendar): s
   }
   throw new Error("Calendar has no prior working boundary within 100 years");
 }
+
+
+export { resolveWorkCalendars } from "./calendar-resolution";
+export type { CalendarResolutionIssue, CalendarResolutionResult } from "./calendar-resolution";
