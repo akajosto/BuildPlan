@@ -262,6 +262,9 @@ class ScheduleImporterTest {
         activity.setName("Concrete works");
         activity.setDuration(Duration.getInstance(2, TimeUnit.DAYS));
         activity.setCost(750.25);
+        activity.setTotalSlack(Duration.getInstance(1.5, TimeUnit.DAYS));
+        activity.setFreeSlack(Duration.getInstance(0.5, TimeUnit.DAYS));
+        activity.setCritical(false);
 
         var imported = ScheduleImporter.importProject(
             source, "mpp", "wbs-cost.mpp", "wbs-cost-fixture"
@@ -270,6 +273,9 @@ class ScheduleImporterTest {
         assertEquals(1, imported.wbs().size());
         assertEquals(1250.50, imported.wbs().get(0).plannedCost());
         assertEquals(750.25, imported.activities().get(0).plannedCost());
+        assertEquals(1.5, imported.activities().get(0).totalSlackDays());
+        assertEquals(0.5, imported.activities().get(0).freeSlackDays());
+        assertEquals(false, imported.activities().get(0).sourceCritical());
     }
 
 }
