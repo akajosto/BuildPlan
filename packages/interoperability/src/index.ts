@@ -127,6 +127,9 @@ export interface MpxjImportEnvelope {
     name: string;
     startDate: string | null;
     dataDate: string | null;
+    minutesPerDay?: number | null;
+    minutesPerWeek?: number | null;
+    daysPerMonth?: number | null;
   };
   wbs: Array<{
     id: string; externalId: string; parentId: string | null;
