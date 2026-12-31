@@ -57,7 +57,10 @@ public final class ScheduleImporter {
         String code,
         String name,
         String startDate,
-        String dataDate
+        String dataDate,
+        Integer minutesPerDay,
+        Integer minutesPerWeek,
+        Integer daysPerMonth
     ) {}
 
     public record ImportedWbs(
@@ -101,6 +104,7 @@ public final class ScheduleImporter {
         String name,
         String parentId,
         boolean defaultCalendar,
+        Integer minutesPerDay,
         List<ImportedCalendarDay> weeklyPattern,
         List<ImportedCalendarException> exceptions
     ) {}
@@ -308,8 +312,7 @@ public final class ScheduleImporter {
                 days.add(new ImportedCalendarDay(day.name(), calendar.getDayType(day).name(), ranges));
             }
             List<ImportedCalendarException> exceptions = new ArrayList<>();
-            for (ProjectCalendarException exception : calendar.getCalendarExceptions()) {
-                for (ProjectCalendarException expanded : exception.getExpandedExceptions()) {
+            for (ProjectCalendarException expanded : calendar.getExpandedCalendarExceptionsWithWorkWeeks()) {
                     exceptions.add(new ImportedCalendarException(
                         expanded.getName(),
                         expanded.getFromDate() == null ? null : expanded.getFromDate().toString(),
@@ -322,13 +325,8 @@ public final class ScheduleImporter {
             calendars.add(new ImportedCalendar(
                 calendarIds.get(uid), uid.toString(), calendar.getName(),
                 calendar.getParentUniqueID() == null ? null : calendarIds.get(calendar.getParentUniqueID()),
-                calendar.getDefault(), days, exceptions
+                calendar.getDefault(), calendar.getMinutesPerDay(), days, exceptions
             ));
-            if (!calendar.getWorkWeeks().isEmpty()) {
-                issues.add(issue("CUSTOM_CALENDAR_WORKWEEKS_PENDING", "warning", "calendar", uid.toString(),
-                    "workWeeks", "Date-ranged custom work-week definitions are not yet mapped.",
-                    "Review the source calendar's work-week overrides before recalculating this schedule."));
-            }
         }
 
         Map<Integer, String> resourceIds = new LinkedHashMap<>();
@@ -462,7 +460,10 @@ public final class ScheduleImporter {
             valueOr(projectExternalId, stripExtension(sourceFileName)),
             valueOr(projectName, "Imported project"),
             date(projectStart),
-            date(statusDate)
+            date(statusDate),
+            properties == null ? null : properties.getMinutesPerDay(),
+            properties == null ? null : properties.getMinutesPerWeek(),
+            properties == null ? null : properties.getDaysPerMonth()
         );
 
         return new ImportEnvelope(1, "0.4.0-SNAPSHOT", sourceFormat, sourceFileName,
