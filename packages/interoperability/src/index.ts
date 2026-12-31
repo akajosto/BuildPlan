@@ -402,6 +402,9 @@ export function convertMpxjEnvelope(
       ? "active" : "planned",
     startDate,
     dataDate: envelope.project.dataDate ?? undefined,
+    minutesPerDay: envelope.project.minutesPerDay ?? undefined,
+    minutesPerWeek: envelope.project.minutesPerWeek ?? undefined,
+    daysPerMonth: envelope.project.daysPerMonth ?? undefined,
     scheduleProfile: envelope.sourceFormat === "xer" || envelope.sourceFormat === "pmxml"
       ? "primavera-p6"
       : envelope.sourceFormat === "mpp" || envelope.sourceFormat === "mspdi" || envelope.sourceFormat === "mpx"
