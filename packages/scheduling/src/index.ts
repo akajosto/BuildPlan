@@ -123,11 +123,14 @@ export interface WorkingCalendar {
 const DAY_NAMES = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"] as const;
 const DAY_MS = 86_400_000;
 
-function parseClock(value: string): number {
+function parseClock(value: string, allowEndOfDay = false): number {
   const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value);
   if (!match) throw new Error(`Invalid calendar time: ${value}`);
   const hours = Number(match[1]), minutes = Number(match[2]), seconds = Number(match[3] ?? 0);
-  if (hours > 23 || minutes > 59 || seconds > 59) throw new Error(`Invalid calendar time: ${value}`);
+  const isEndOfDay = hours === 24 && minutes === 0 && seconds === 0;
+  if ((hours > 23 && !(allowEndOfDay && isEndOfDay)) || minutes > 59 || seconds > 59) {
+    throw new Error(`Invalid calendar time: ${value}`);
+  }
   return ((hours * 60 + minutes) * 60 + seconds) * 1000;
 }
 
@@ -142,7 +145,7 @@ function dayIntervals(date: Date, calendar: WorkingCalendar): Array<[number, num
   const hours = override ? (override.working ? override.workingHours : [])
     : weekly && /WORKING/i.test(weekly.dayType) && !/NON[_ -]?WORKING/i.test(weekly.dayType)
       ? weekly.workingHours : [];
-  const intervals = hours.map(h => [parseClock(h.start), parseClock(h.end)] as [number, number])
+  const intervals = hours.map(h => [parseClock(h.start), parseClock(h.end, true)] as [number, number])
     .sort((a, b) => a[0] - b[0]);
   for (let i = 0; i < intervals.length; i++) {
     if (intervals[i][0] >= intervals[i][1] || (i > 0 && intervals[i][0] < intervals[i - 1][1])) {
