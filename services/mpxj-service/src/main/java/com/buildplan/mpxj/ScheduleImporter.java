@@ -346,6 +346,11 @@ public final class ScheduleImporter {
                     "Assign a stable resource identity during import review."));
                 continue;
             }
+            if (resource.getName() == null || resource.getName().isBlank()) {
+                issues.add(issue("RESOURCE_NAME_MISSING", "warning", "resource", uid.toString(), "name",
+                    "The source contains a resource record without a name.",
+                    "Identify the resource or retain it as an explicitly unnamed placeholder; do not infer a trade or crew."));
+            }
             var rate = resource.getStandardRate();
             resources.add(new ImportedResource(
                 resourceIds.get(uid), uid.toString(),
@@ -467,10 +472,6 @@ public final class ScheduleImporter {
         var properties = file.getProjectProperties();
         LocalDateTime projectStart = properties == null ? null : properties.getStartDate();
         LocalDateTime statusDate = properties == null ? null : properties.getStatusDate();
-        if (projectStart == null) {
-            projectStart = activities.stream().map(a -> parseDate(a.plannedStart()))
-                .filter(d -> d != null).min(LocalDateTime::compareTo).orElse(null);
-        }
         LocalDateTime earliestActivityStart = activities.stream()
             .map(activity -> parseDate(activity.plannedStart()))
             .filter(value -> value != null)
