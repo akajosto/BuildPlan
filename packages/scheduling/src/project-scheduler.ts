@@ -15,7 +15,7 @@ export function calculateProjectCalendarCpm(
   projectStartUtc: string
 ) {
   const minutesPerDay = project.minutesPerDay;
-  if (!Number.isFinite(minutesPerDay) || (minutesPerDay ?? 0) <= 0) {
+  if (minutesPerDay === undefined || !Number.isFinite(minutesPerDay) || minutesPerDay <= 0) {
     throw new Error("Project minutesPerDay is required to convert project-day durations into working hours");
   }
   if (!project.calendars.length) {
