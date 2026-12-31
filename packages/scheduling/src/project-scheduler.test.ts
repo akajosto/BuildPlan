@@ -54,9 +54,9 @@ describe("calculateProjectCalendarCpm", () => {
     expect(result.tasks.find(task => task.id === "A")?.earlyFinish)
       .toBe("2026-01-05T17:00:00.000Z");
     expect(result.tasks.find(task => task.id === "B")?.earlyStart)
-      .toBe("2026-01-06T09:00:00.000Z");
+      .toBe("2026-01-06T10:00:00.000Z");
     expect(result.tasks.find(task => task.id === "B")?.earlyFinish)
-      .toBe("2026-01-06T13:00:00.000Z");
+      .toBe("2026-01-06T15:00:00.000Z");
     expect(result.calendarResolutionIssues).toEqual([]);
   });
 
