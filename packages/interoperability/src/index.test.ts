@@ -116,6 +116,10 @@ describe("MPXJ canonical conversion", () => {
     expect(result.project?.minutesPerDay).toBe(480);
     expect(result.project?.minutesPerWeek).toBe(2400);
     expect(result.project?.daysPerMonth).toBe(30);
+    expect(result.project?.currencyCode).toBe("USD");
+    expect(result.project?.currencySymbol).toBe("$");
+    expect(result.project?.currencyDigits).toBe(2);
+    expect(result.project?.currencySymbolPosition).toBe("before");
     expect(result.project?.calendars[0].minutesPerDay).toBe(480);
     expect(result.project?.wbs[0].plannedCost).toBe(2500);
     expect(result.project?.activities[0].plannedCost).toBe(1250.5);
