@@ -117,6 +117,7 @@ describe("MPXJ canonical conversion", () => {
     expect(result.project?.daysPerMonth).toBe(30);
     expect(result.project?.calendars[0].minutesPerDay).toBe(480);
     expect(result.project?.wbs[0].plannedCost).toBe(2500);
+    expect(result.project?.activities[0].plannedCost).toBe(1250.5);
     expect(result.project?.resources?.[0].type).toBe("work");
     expect(result.project?.assignments?.[0].activityId).toBe("activity-id");
     expect(result.project?.baselines[0].data[0].start).toBe("2026-01-04");
