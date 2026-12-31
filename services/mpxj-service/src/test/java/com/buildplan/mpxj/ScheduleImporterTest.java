@@ -39,7 +39,7 @@ class ScheduleImporterTest {
         assertEquals(1, imported.schemaVersion());
         assertEquals("Test Construction Programme", imported.project().name());
         assertEquals("TEST-001", imported.project().code());
-        assertEquals("2026-01-05", imported.project().startDate());
+        assertEquals("2026-01-05T08:00", imported.project().startDate());
         assertTrue(imported.activities().isEmpty());
         assertTrue(imported.wbs().isEmpty());
         assertTrue(imported.relationships().isEmpty());
@@ -108,11 +108,11 @@ class ScheduleImporterTest {
 
         assertEquals(2, imported.baselines().size());
         assertEquals(0, imported.baselines().get(0).baselineNumber());
-        assertEquals("2025-12-20", imported.baselines().get(0).recordedDate());
+        assertEquals("2025-12-20T00:00", imported.baselines().get(0).recordedDate());
         assertEquals(1, imported.baselines().get(1).baselineNumber());
-        assertEquals("2025-12-22", imported.baselines().get(1).recordedDate());
-        assertEquals("2026-01-07", imported.baselines().get(0).activities().get(0).plannedStart());
-        assertEquals("2026-01-10", imported.activities().get(0).plannedStart());
+        assertEquals("2025-12-22T00:00", imported.baselines().get(1).recordedDate());
+        assertEquals("2026-01-07T08:00", imported.baselines().get(0).activities().get(0).plannedStart());
+        assertEquals("2026-01-10T08:00", imported.activities().get(0).plannedStart());
     }
 
 }
