@@ -167,6 +167,7 @@ class ScheduleImporterTest {
         var base = source.addDefaultBaseCalendar();
         base.setDefault();
         var child = source.addDefaultDerivedCalendar();
+        child.setParent(base);
         child.setName("Night shift override");
 
         var imported = ScheduleImporter.importProject(
@@ -176,7 +177,10 @@ class ScheduleImporterTest {
         var importedChild = imported.calendars().stream()
             .filter(calendar -> "Night shift override".equals(calendar.name()))
             .findFirst().orElseThrow();
-        assertEquals(base.getUniqueID().toString(), importedChild.parentId());
+        var importedBase = imported.calendars().stream()
+            .filter(calendar -> "Standard".equals(calendar.name()))
+            .findFirst().orElseThrow();
+        assertEquals(importedBase.id(), importedChild.parentId());
         assertTrue(importedChild.weeklyPattern().stream().allMatch(day ->
             "DEFAULT".equals(day.dayType()) && day.workingHours().isEmpty()
         ));
