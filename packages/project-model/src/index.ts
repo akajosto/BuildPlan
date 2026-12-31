@@ -40,6 +40,8 @@ export interface WbsNode {
   name: string;
   parentId?: UUID;
   sortOrder: number;
+  /** Imported source cost rolled up or recorded on this WBS node. */
+  plannedCost?: number;
 }
 
 export interface Activity {
