@@ -119,4 +119,43 @@ class ScheduleImporterTest {
         assertEquals("2026-01-14T17:00", imported.activities().get(0).plannedFinish());
     }
 
+
+    @Test
+    void importsDateRangedCustomWorkWeeksAsCalendarExceptions() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Custom work-week test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+        source.getProjectProperties().setMinutesPerDay(480);
+        source.getProjectProperties().setMinutesPerWeek(2400);
+
+        var calendar = source.addDefaultBaseCalendar();
+        calendar.setDefault();
+        var customWeek = calendar.addWorkWeek();
+        customWeek.setName("Saturday working week");
+        customWeek.setDateRange(new LocalDateRange(
+            LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 10)
+        ));
+        customWeek.setWorkingDay(java.time.DayOfWeek.SATURDAY, true);
+        customWeek.addCalendarHours(java.time.DayOfWeek.SATURDAY)
+            .add(new org.mpxj.LocalTimeRange(LocalTime.of(8, 0), LocalTime.of(12, 0)));
+
+        var imported = ScheduleImporter.importProject(
+            source, "mspdi", "custom-work-week.xml", "custom-work-week-fixture"
+        );
+
+        assertEquals(480, imported.project().minutesPerDay());
+        assertEquals(2400, imported.project().minutesPerWeek());
+        assertEquals(480, imported.calendars().get(0).minutesPerDay());
+        assertTrue(imported.calendars().get(0).exceptions().stream().anyMatch(exception ->
+            "2026-01-10".equals(exception.fromDate()) &&
+            "2026-01-10".equals(exception.toDate()) &&
+            exception.working() &&
+            exception.workingHours().stream().anyMatch(range ->
+                "08:00".equals(range.start()) && "12:00".equals(range.end()))
+        ));
+        assertTrue(imported.issues().stream().noneMatch(issue ->
+            issue.code().equals("CUSTOM_CALENDAR_WORKWEEKS_PENDING")
+        ));
+    }
+
 }
