@@ -1,0 +1,36 @@
+name: MPXJ local fixture runner
+
+on:
+  push:
+    branches:
+      - feature/calendar-inheritance-resolution
+    paths:
+      - "services/mpxj-service/**"
+      - ".github/workflows/mpxj-local-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package-local-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: services/mpxj-service/pom.xml
+      - name: Package adapter and runtime dependencies
+        working-directory: services/mpxj-service
+        run: mvn --batch-mode --no-transfer-progress package dependency:copy-dependencies -DoutputDirectory=target/dependency
+      - uses: actions/upload-artifact@v4
+        with:
+          name: buildplan-mpxj-local-runner
+          path: |
+            services/mpxj-service/target/mpxj-service-0.1.0-SNAPSHOT.jar
+            services/mpxj-service/target/dependency/*.jar
+          if-no-files-found: error
+          retention-days: 3
