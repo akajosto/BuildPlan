@@ -542,7 +542,14 @@ public final class ScheduleImporter {
         if (hours == null) return result;
         for (LocalTimeRange range : hours) {
             if (range != null && range.getStart() != null && range.getEnd() != null) {
-                result.add(new ImportedTimeRange(range.getStart().toString(), range.getEnd().toString()));
+                String start = range.getStart().toString();
+                String end = range.getEnd().toString();
+                // MPXJ uses 00:00 as the end-of-day boundary for ranges
+                // ending at midnight; 00:00-00:00 represents a full day.
+                // BuildPlan uses the explicit 24:00 boundary to avoid
+                // mistaking these intervals for zero-length ranges.
+                if ("00:00".equals(end) || "00:00:00".equals(end)) end = "24:00";
+                result.add(new ImportedTimeRange(start, end));
             }
         }
         return result;
