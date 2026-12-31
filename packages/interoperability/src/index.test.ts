@@ -71,7 +71,7 @@ describe("MPXJ canonical conversion", () => {
       activities: [{
         id: "activity-id", externalId: "100", wbsId: "wbs-id",
         code: "A100", name: "Excavate", durationDays: 5, calendarExternalId: "1",
-        plannedStart: "2026-01-05", plannedFinish: "2026-01-09",
+        plannedStart: "2026-01-05", plannedFinish: "2026-01-09", plannedCost: 1250.5,
         actualStart: "2026-01-05", actualFinish: null,
         percentComplete: 60, remainingDurationDays: 2, notes: "Test activity"
       }],
