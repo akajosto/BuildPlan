@@ -512,11 +512,18 @@ public final class ScheduleImporter {
     }
 
     private static String date(LocalDateTime value) {
-        return value == null ? null : value.toLocalDate().toString();
+        // Preserve the source clock time; truncating to LocalDate shifts the
+        // imported schedule and makes calendar-aware scheduling unreliable.
+        return value == null ? null : value.toString();
     }
 
     private static LocalDateTime parseDate(String value) {
-        return value == null ? null : LocalDate.parse(value).atStartOfDay();
+        if (value == null) return null;
+        try {
+            return LocalDateTime.parse(value);
+        } catch (java.time.format.DateTimeParseException ignored) {
+            return LocalDate.parse(value).atStartOfDay();
+        }
     }
 
     private static String valueOr(String first, String fallback) {
