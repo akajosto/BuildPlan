@@ -233,7 +233,8 @@ export function convertMpxjEnvelope(
     addMapping("wbs", node.id, node.externalId);
     return {
       id: node.id, code: node.code, name: node.name,
-      parentId: node.parentId ?? undefined, sortOrder: node.sortOrder
+      parentId: node.parentId ?? undefined, sortOrder: node.sortOrder,
+      plannedCost: node.plannedCost ?? undefined
     };
   });
 
