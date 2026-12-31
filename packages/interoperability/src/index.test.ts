@@ -65,7 +65,8 @@ describe("MPXJ canonical conversion", () => {
       project: {
         id: "project-id", externalId: "P-1", code: "P-1",
         name: "Building project", startDate: "2026-01-05", dataDate: "2026-02-01",
-        minutesPerDay: 480, minutesPerWeek: 2400, daysPerMonth: 30
+        minutesPerDay: 480, minutesPerWeek: 2400, daysPerMonth: 30,
+        currencyCode: "USD", currencySymbol: "$", currencyDigits: 2, currencySymbolPosition: "before"
       },
       wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0, plannedCost: 2500 }],
       activities: [{
