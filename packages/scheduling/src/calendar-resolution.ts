@@ -59,11 +59,13 @@ export function resolveWorkCalendars(source: WorkCalendar[]): CalendarResolution
       const dayType = (own?.dayType ?? "DEFAULT").toUpperCase().replace(/[ -]/g, "_");
       if (!own || dayType === "DEFAULT") {
         if (inherited) return { ...inherited, workingHours: [...inherited.workingHours] };
-        issues.push({
-          code: "CALENDAR_DEFAULT_DAY_WITHOUT_PARENT",
-          calendarId: id,
-          message: `${dayOfWeek} is DEFAULT but no parent definition exists; it is treated as non-working pending review.`
-        });
+        if (own && dayType === "DEFAULT") {
+          issues.push({
+            code: "CALENDAR_DEFAULT_DAY_WITHOUT_PARENT",
+            calendarId: id,
+            message: `${dayOfWeek} is DEFAULT but no parent definition exists; it is treated as non-working pending review.`
+          });
+        }
         return { dayOfWeek, dayType: "NON_WORKING", workingHours: [] };
       }
       if (dayType === "WORKING") {
