@@ -61,7 +61,11 @@ public final class ScheduleImporter {
         String dataDate,
         Integer minutesPerDay,
         Integer minutesPerWeek,
-        Integer daysPerMonth
+        Integer daysPerMonth,
+        String currencyCode,
+        String currencySymbol,
+        Integer currencyDigits,
+        String currencySymbolPosition
     ) {}
 
     public record ImportedWbs(
@@ -509,7 +513,12 @@ public final class ScheduleImporter {
             date(statusDate),
             properties == null ? null : properties.getMinutesPerDay(),
             properties == null ? null : properties.getMinutesPerWeek(),
-            properties == null ? null : properties.getDaysPerMonth()
+            properties == null ? null : properties.getDaysPerMonth(),
+            properties == null ? null : properties.getCurrencyCode(),
+            properties == null ? null : properties.getCurrencySymbol(),
+            properties == null ? null : properties.getCurrencyDigits(),
+            properties == null || properties.getSymbolPosition() == null
+                ? null : properties.getSymbolPosition().name().toLowerCase().replace('_', '-')
         );
 
         return new ImportEnvelope(1, "0.4.0-SNAPSHOT", sourceFormat, sourceFileName,
