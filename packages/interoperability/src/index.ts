@@ -139,6 +139,7 @@ export interface MpxjImportEnvelope {
     id: string; externalId: string; wbsId: string | null;
     code: string; name: string; durationDays: number; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
+    plannedCost?: number | null;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
     notes: string | null;
