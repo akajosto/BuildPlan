@@ -210,4 +210,34 @@ class ScheduleImporterTest {
         ));
     }
 
+
+    @Test
+    void normalizesMpXjMidnightAndTwentyFourHourCalendarRanges() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Midnight calendar test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 0, 0));
+        var calendar = source.addDefaultBaseCalendar();
+        calendar.setDefault();
+        calendar.removeCalendarHours(java.time.DayOfWeek.MONDAY);
+        calendar.addCalendarHours(java.time.DayOfWeek.MONDAY)
+            .add(new org.mpxj.LocalTimeRange(LocalTime.MIDNIGHT, LocalTime.MIDNIGHT));
+        calendar.removeCalendarHours(java.time.DayOfWeek.TUESDAY);
+        calendar.addCalendarHours(java.time.DayOfWeek.TUESDAY)
+            .add(new org.mpxj.LocalTimeRange(LocalTime.of(23, 0), LocalTime.MIDNIGHT));
+
+        var imported = ScheduleImporter.importProject(
+            source, "mpp", "midnight-calendar.mpp", "midnight-calendar-fixture"
+        );
+        var importedCalendar = imported.calendars().get(0);
+
+        assertTrue(importedCalendar.weeklyPattern().stream()
+            .filter(day -> "MONDAY".equals(day.dayOfWeek()))
+            .flatMap(day -> day.workingHours().stream())
+            .anyMatch(range -> "00:00".equals(range.start()) && "24:00".equals(range.end())));
+        assertTrue(importedCalendar.weeklyPattern().stream()
+            .filter(day -> "TUESDAY".equals(day.dayOfWeek()))
+            .flatMap(day -> day.workingHours().stream())
+            .anyMatch(range -> "23:00".equals(range.start()) && "24:00".equals(range.end())));
+    }
+
 }
