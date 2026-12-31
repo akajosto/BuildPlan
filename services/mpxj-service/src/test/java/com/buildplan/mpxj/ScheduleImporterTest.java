@@ -8,6 +8,9 @@ import java.time.LocalDateTime;
 import org.mpxj.Duration;
 import org.mpxj.Resource;
 import org.mpxj.TimeUnit;
+import org.mpxj.LocalDateRange;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
 import org.junit.jupiter.api.Test;
 import org.mpxj.ProjectFile;
