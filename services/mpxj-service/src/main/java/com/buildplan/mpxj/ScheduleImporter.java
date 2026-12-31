@@ -89,6 +89,9 @@ public final class ScheduleImporter {
         String plannedStart,
         String plannedFinish,
         Double plannedCost,
+        Double totalSlackDays,
+        Double freeSlackDays,
+        boolean sourceCritical,
         String actualStart,
         String actualFinish,
         double percentComplete,
@@ -256,6 +259,9 @@ public final class ScheduleImporter {
                     date(task.getStart()),
                     date(task.getFinish()),
                     nonZeroCost(task.getCost()),
+                    nullableDurationDays(task.getTotalSlack(), file),
+                    nullableDurationDays(task.getFreeSlack(), file),
+                    task.getCritical(),
                     date(task.getActualStart()),
                     date(task.getActualFinish()),
                     percent,
@@ -544,6 +550,10 @@ public final class ScheduleImporter {
         if (duration == null) return 0.0;
         Duration converted = duration.convertUnits(TimeUnit.DAYS, file.getProjectProperties());
         return converted == null ? 0.0 : converted.getDuration();
+    }
+
+    private static Double nullableDurationDays(Duration duration, ProjectFile file) {
+        return duration == null ? null : durationDays(duration, file);
     }
 
     private static double number(Number value) {
