@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -407,7 +408,7 @@ public final class ScheduleImporter {
         for (int baselineNumber = 0; baselineNumber <= 10; baselineNumber++) {
             ProjectFile baselineProject = baselineProjects.get(baselineNumber);
             List<ImportedActivityBaseline> baselineActivities = new ArrayList<>();
-            boolean hasBaselineData = baselineProject != null;
+            boolean hasBaselineData = false;
             for (Task task : file.getTasks()) {
                 if (task.getSummary() || task.getUniqueID() == null || !ids.containsKey(task.getUniqueID())) continue;
                 LocalDateTime baselineStart = baselineNumber == 0
@@ -430,8 +431,11 @@ public final class ScheduleImporter {
                     if (baselineWork == null) baselineWork = baselineTask.getWork();
                     if (baselineCost == null) baselineCost = baselineTask.getCost();
                 }
-                if (baselineStart != null || baselineFinish != null || baselineDuration != null ||
-                    baselineWork != null || baselineCost != null) {
+                boolean hasBaselineValues = baselineStart != null || baselineFinish != null ||
+                    (baselineDuration != null && baselineDuration.getDuration() != 0.0) ||
+                    (baselineWork != null && baselineWork.getDuration() != 0.0) ||
+                    (baselineCost != null && baselineCost.doubleValue() != 0.0);
+                if (hasBaselineValues) {
                     hasBaselineData = true;
                     baselineActivities.add(new ImportedActivityBaseline(
                         ids.get(task.getUniqueID()), date(baselineStart), date(baselineFinish),
@@ -466,6 +470,20 @@ public final class ScheduleImporter {
         if (projectStart == null) {
             projectStart = activities.stream().map(a -> parseDate(a.plannedStart()))
                 .filter(d -> d != null).min(LocalDateTime::compareTo).orElse(null);
+        }
+        LocalDateTime earliestActivityStart = activities.stream()
+            .map(activity -> parseDate(activity.plannedStart()))
+            .filter(value -> value != null)
+            .min(LocalDateTime::compareTo)
+            .orElse(null);
+        if (projectStart == null) {
+            projectStart = earliestActivityStart;
+        } else if (earliestActivityStart != null && projectStart.isBefore(earliestActivityStart)) {
+            long gapDays = ChronoUnit.DAYS.between(projectStart.toLocalDate(), earliestActivityStart.toLocalDate());
+            issues.add(issue("PROJECT_START_PRECEDES_FIRST_ACTIVITY", "warning", "project", null, "startDate",
+                "The source project start is " + gapDays +
+                    " days before the earliest activity start; retain both values and review the source schedule metadata.",
+                "Confirm whether this is an intentional pre-construction period or a stale project start date."));
         }
         if (projectStart == null) {
             issues.add(issue("PROJECT_START_MISSING", "error", "project", null, "startDate",
