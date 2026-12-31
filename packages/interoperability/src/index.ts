@@ -269,6 +269,7 @@ export function convertMpxjEnvelope(
       calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
       plannedFinish: activity.plannedFinish ?? undefined,
+      plannedCost: activity.plannedCost ?? undefined,
       actualStart: activity.actualStart ?? undefined,
       actualFinish: activity.actualFinish ?? undefined,
       percentComplete: activity.percentComplete,
