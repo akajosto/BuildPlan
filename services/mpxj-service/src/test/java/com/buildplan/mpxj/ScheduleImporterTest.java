@@ -158,4 +158,28 @@ class ScheduleImporterTest {
         ));
     }
 
+
+    @Test
+    void preservesDefaultWeekdayFlagsForDerivedCalendars() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Derived calendar test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+        var base = source.addDefaultBaseCalendar();
+        base.setDefault();
+        var child = source.addDefaultDerivedCalendar();
+        child.setName("Night shift override");
+
+        var imported = ScheduleImporter.importProject(
+            source, "mpp", "derived-calendar.mpp", "derived-calendar-fixture"
+        );
+
+        var importedChild = imported.calendars().stream()
+            .filter(calendar -> "Night shift override".equals(calendar.name()))
+            .findFirst().orElseThrow();
+        assertEquals(base.getUniqueID().toString(), importedChild.parentId());
+        assertTrue(importedChild.weeklyPattern().stream().allMatch(day ->
+            "DEFAULT".equals(day.dayType()) && day.workingHours().isEmpty()
+        ));
+    }
+
 }
