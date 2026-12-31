@@ -83,6 +83,8 @@ export interface WorkCalendar {
   exceptions: Array<{ date: string; working: boolean }>;
   baseCalendarId?: UUID;
   defaultCalendar?: boolean;
+  /** Effective source duration conversion setting for this calendar. */
+  minutesPerDay?: number;
   weeklyPattern?: Array<{
     dayOfWeek: string;
     dayType: string;
