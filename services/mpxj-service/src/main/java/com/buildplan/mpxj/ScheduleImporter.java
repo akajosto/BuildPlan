@@ -320,7 +320,6 @@ public final class ScheduleImporter {
                         expanded.getWorking(),
                         timeRanges(expanded)
                     ));
-                }
             }
             calendars.add(new ImportedCalendar(
                 calendarIds.get(uid), uid.toString(), calendar.getName(),
