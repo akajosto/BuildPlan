@@ -253,6 +253,7 @@ class ScheduleImporterTest {
         var activity = summary.addTask();
         activity.setName("Concrete works");
         activity.setDuration(Duration.getInstance(2, TimeUnit.DAYS));
+        activity.setCost(750.25);
 
         var imported = ScheduleImporter.importProject(
             source, "mpp", "wbs-cost.mpp", "wbs-cost-fixture"
@@ -260,6 +261,7 @@ class ScheduleImporterTest {
 
         assertEquals(1, imported.wbs().size());
         assertEquals(1250.50, imported.wbs().get(0).plannedCost());
+        assertEquals(750.25, imported.activities().get(0).plannedCost());
     }
 
 }
