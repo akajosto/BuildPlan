@@ -84,6 +84,7 @@ public final class ScheduleImporter {
         double durationDays,
         String plannedStart,
         String plannedFinish,
+        Double plannedCost,
         String actualStart,
         String actualFinish,
         double percentComplete,
@@ -228,7 +229,7 @@ public final class ScheduleImporter {
                     valueOr(task.getWBS(), task.getOutlineNumber(), externalId),
                     valueOr(task.getName(), "Unnamed WBS " + externalId),
                     order++,
-                    task.getCost() == null ? null : task.getCost().doubleValue()
+                    nonZeroCost(task.getCost())
                 ));
             } else {
                 Task parent = task.getParentTask();
@@ -250,6 +251,7 @@ public final class ScheduleImporter {
                     duration,
                     date(task.getStart()),
                     date(task.getFinish()),
+                    nonZeroCost(task.getCost()),
                     date(task.getActualStart()),
                     date(task.getActualFinish()),
                     percent,
@@ -537,6 +539,12 @@ public final class ScheduleImporter {
 
     private static double number(Number value) {
         return value == null ? 0.0 : value.doubleValue();
+    }
+
+    private static Double nonZeroCost(Number value) {
+        if (value == null) return null;
+        double cost = value.doubleValue();
+        return cost == 0.0 ? null : cost;
     }
 
     private static List<ImportedTimeRange> timeRanges(Iterable<LocalTimeRange> hours) {
