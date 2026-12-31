@@ -133,7 +133,7 @@ export interface MpxjImportEnvelope {
   };
   wbs: Array<{
     id: string; externalId: string; parentId: string | null;
-    code: string; name: string; sortOrder: number;
+    code: string; name: string; sortOrder: number; plannedCost?: number | null;
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
