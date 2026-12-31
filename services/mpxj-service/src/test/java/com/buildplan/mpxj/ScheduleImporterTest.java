@@ -108,11 +108,12 @@ class ScheduleImporterTest {
 
         assertEquals(2, imported.baselines().size());
         assertEquals(0, imported.baselines().get(0).baselineNumber());
-        assertEquals("2025-12-20T00:00", imported.baselines().get(0).recordedDate());
+        assertEquals("2025-12-20T09:00", imported.baselines().get(0).recordedDate());
         assertEquals(1, imported.baselines().get(1).baselineNumber());
-        assertEquals("2025-12-22T00:00", imported.baselines().get(1).recordedDate());
+        assertEquals("2025-12-22T09:00", imported.baselines().get(1).recordedDate());
         assertEquals("2026-01-07T08:00", imported.baselines().get(0).activities().get(0).plannedStart());
         assertEquals("2026-01-10T08:00", imported.activities().get(0).plannedStart());
+        assertEquals("2026-01-14T17:00", imported.activities().get(0).plannedFinish());
     }
 
 }
