@@ -46,6 +46,7 @@ class ScheduleImporterTest {
         assertTrue(imported.activities().isEmpty());
         assertTrue(imported.wbs().isEmpty());
         assertTrue(imported.relationships().isEmpty());
+        assertTrue(imported.baselines().isEmpty());
     }
 
     @Test
@@ -183,6 +184,29 @@ class ScheduleImporterTest {
         assertEquals(importedBase.id(), importedChild.parentId());
         assertTrue(importedChild.weeklyPattern().stream().allMatch(day ->
             "DEFAULT".equals(day.dayType()) && day.workingHours().isEmpty()
+        ));
+    }
+
+
+    @Test
+    void doesNotCreateEmptyBaselineSlotsAndFlagsProjectStartMismatch() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("Stale project start test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 5, 12, 8, 0));
+        var task = source.getTasks().addTask();
+        task.setName("Mobilization");
+        task.setDuration(Duration.getInstance(7, TimeUnit.DAYS));
+        task.setStart(LocalDateTime.of(2026, 10, 18, 8, 0));
+        task.setFinish(LocalDateTime.of(2026, 10, 26, 17, 0));
+
+        var imported = ScheduleImporter.importProject(
+            source, "mpp", "stale-project-start.mpp", "stale-project-start-fixture"
+        );
+
+        assertTrue(imported.baselines().isEmpty());
+        assertTrue(imported.issues().stream().anyMatch(issue ->
+            issue.code().equals("PROJECT_START_PRECEDES_FIRST_ACTIVITY") &&
+            issue.message().contains("159 days")
         ));
     }
 
