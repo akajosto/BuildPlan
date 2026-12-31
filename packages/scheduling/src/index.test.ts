@@ -398,3 +398,46 @@ describe("calendar-aware backward pass and float", () => {
   });
 
 });
+
+
+describe("calendar-aware free float", () => {
+  const weekday: WorkingCalendar = {
+    id: "weekday-free-float",
+    weeklyPattern: [
+      ...(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"] as const).map(dayOfWeek => ({
+        dayOfWeek, dayType: "WORKING",
+        workingHours: [{ start: "08:00", end: "12:00" }, { start: "13:00", end: "17:00" }]
+      })),
+      { dayOfWeek: "SATURDAY", dayType: "NON_WORKING", workingHours: [] },
+      { dayOfWeek: "SUNDAY", dayType: "NON_WORKING", workingHours: [] }
+    ]
+  };
+
+  it("calculates free float against the earliest successor constraint", () => {
+    const result = calculateCalendarCpm(
+      [
+        { id: "A", durationHours: 2, calendarId: "weekday-free-float" },
+        { id: "B", durationHours: 4, calendarId: "weekday-free-float" },
+        { id: "C", durationHours: 1, calendarId: "weekday-free-float" }
+      ],
+      [
+        { predecessorId: "A", successorId: "C", type: "FS" },
+        { predecessorId: "B", successorId: "C", type: "FS" }
+      ],
+      { projectStart: "2026-01-05T08:00:00.000Z", calendars: [weekday] }
+    );
+    expect(result.tasks.find(task => task.id === "A")?.totalFloatHours).toBe(2);
+    expect(result.tasks.find(task => task.id === "A")?.freeFloatHours).toBe(2);
+    expect(result.tasks.find(task => task.id === "B")?.freeFloatHours).toBe(0);
+    expect(result.tasks.find(task => task.id === "C")?.freeFloatHours).toBe(0);
+  });
+
+  it("uses total float as free float for terminal activities", () => {
+    const result = calculateCalendarCpm(
+      [{ id: "A", durationHours: 2, calendarId: "weekday-free-float" }],
+      [],
+      { projectStart: "2026-01-05T08:00:00.000Z", calendars: [weekday] }
+    );
+    expect(result.tasks[0].freeFloatHours).toBe(result.tasks[0].totalFloatHours);
+  });
+});
