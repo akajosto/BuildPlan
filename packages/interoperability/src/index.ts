@@ -150,6 +150,7 @@ export interface MpxjImportEnvelope {
   calendars: Array<{
     id: string; externalId: string; name: string; parentId: string | null;
     defaultCalendar: boolean;
+    minutesPerDay?: number | null;
     weeklyPattern: Array<{
       dayOfWeek: string; dayType: string;
       workingHours: Array<{ start: string; end: string }>;
