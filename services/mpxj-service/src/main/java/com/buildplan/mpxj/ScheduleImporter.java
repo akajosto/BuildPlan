@@ -361,11 +361,32 @@ public final class ScheduleImporter {
         for (ResourceAssignment assignment : file.getResourceAssignments()) {
             Integer taskUid = assignment.getTaskUniqueID();
             Integer resourceUid = assignment.getResourceUniqueID();
+            Task assignedTask = assignment.getTask();
+            Resource assignedResource = assignment.getResource();
+
+            // Some source readers populate the linked entity references before
+            // populating the redundant UID fields. Prefer the linked object
+            // identity when the UID is absent or does not resolve.
+            if (assignedTask != null &&
+                (taskUid == null || !ids.containsKey(taskUid))) {
+                taskUid = assignedTask.getUniqueID();
+            }
+            if (assignedResource != null &&
+                (resourceUid == null || !resourceIds.containsKey(resourceUid))) {
+                resourceUid = assignedResource.getUniqueID();
+            }
+
             if (taskUid == null || resourceUid == null ||
                 !ids.containsKey(taskUid) || !resourceIds.containsKey(resourceUid)) {
+                String details = "Unresolved assignment endpoints: taskUID=" + taskUid +
+                    ", resourceUID=" + resourceUid +
+                    ", taskObject=" + (assignedTask == null ? "null" : assignedTask.getName()) +
+                    ", resourceObject=" + (assignedResource == null ? "null" : assignedResource.getName()) +
+                    ", taskMapped=" + (taskUid != null && ids.containsKey(taskUid)) +
+                    ", resourceMapped=" + (resourceUid != null && resourceIds.containsKey(resourceUid)) + ".";
                 issues.add(issue("ASSIGNMENT_ENDPOINT_UNRESOLVED", "warning", "assignment",
                     assignment.getUniqueID() == null ? null : assignment.getUniqueID().toString(),
-                    "taskId/resourceId", "A resource assignment has an unresolved task or resource endpoint.",
+                    "taskId/resourceId", details,
                     "Repair or map the missing endpoint before using resource-loaded reports."));
                 continue;
             }
