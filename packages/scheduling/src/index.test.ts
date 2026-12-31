@@ -353,4 +353,48 @@ describe("calendar-aware backward pass and float", () => {
     expect(result.projectFinish).toBe("2026-01-05T12:30:00.000Z");
     expect(result.tasks.find(task => task.id === "M")?.lateStart).toBe("2026-01-05T12:00:00.000Z");
   });
+
+  it("treats 00:00-00:00 MPXJ day ranges as a full 24-hour day when normalized", () => {
+    const allDay: WorkingCalendar = {
+      id: "all-day",
+      weeklyPattern: [{
+        dayOfWeek: "MONDAY", dayType: "WORKING",
+        workingHours: [{ start: "00:00", end: "24:00" }]
+      }]
+    };
+    expect(addWorkingHours("2026-01-05T00:00:00.000Z", 24, allDay))
+      .toBe("2026-01-06T00:00:00.000Z");
+    expect(workingHoursBetween("2026-01-05T00:00:00.000Z", "2026-01-06T00:00:00.000Z", allDay))
+      .toBe(24);
+  });
+
+  it("supports night shifts that end at midnight and continue after midnight", () => {
+    const night: WorkingCalendar = {
+      id: "night",
+      weeklyPattern: [
+        { dayOfWeek: "MONDAY", dayType: "WORKING", workingHours: [{ start: "23:00", end: "24:00" }] },
+        { dayOfWeek: "TUESDAY", dayType: "WORKING", workingHours: [
+          { start: "00:00", end: "03:00" }, { start: "04:00", end: "08:00" },
+          { start: "23:00", end: "24:00" }
+        ] },
+        ...(["WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"] as const).map(dayOfWeek => ({
+          dayOfWeek, dayType: "NON_WORKING", workingHours: []
+        }))
+      ]
+    };
+    expect(addWorkingHours("2026-01-05T23:00:00.000Z", 4, night))
+      .toBe("2026-01-06T03:00:00.000Z");
+  });
+
+  it("allows 24:00 only as an interval end", () => {
+    const invalidStart: WorkingCalendar = {
+      id: "invalid-start",
+      weeklyPattern: [{
+        dayOfWeek: "MONDAY", dayType: "WORKING",
+        workingHours: [{ start: "24:00", end: "24:00" }]
+      }]
+    };
+    expect(() => addWorkingHours("2026-01-05T00:00:00.000Z", 1, invalidStart)).toThrow(/invalid calendar time/i);
+  });
+
 });
