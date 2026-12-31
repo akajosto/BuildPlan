@@ -54,6 +54,8 @@ export interface Activity {
   durationUnit: "day";
   plannedStart?: string;
   plannedFinish?: string;
+  /** Source planned activity cost; currency is defined at project level. */
+  plannedCost?: number;
   calendarId?: UUID;
   constraint?: { type: "must-start-on" | "start-no-earlier-than" | "finish-no-later-than"; date: string };
   deadline?: string;
