@@ -130,6 +130,10 @@ export interface MpxjImportEnvelope {
     minutesPerDay?: number | null;
     minutesPerWeek?: number | null;
     daysPerMonth?: number | null;
+    currencyCode?: string | null;
+    currencySymbol?: string | null;
+    currencyDigits?: number | null;
+    currencySymbolPosition?: string | null;
   };
   wbs: Array<{
     id: string; externalId: string; parentId: string | null;
