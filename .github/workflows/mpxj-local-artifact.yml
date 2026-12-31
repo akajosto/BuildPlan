@@ -29,6 +29,8 @@ jobs:
       - name: Package adapter and runtime dependencies
         working-directory: services/mpxj-service
         run: mvn --batch-mode --no-transfer-progress package dependency:copy-dependencies -DoutputDirectory=target/dependency
+      - name: Install TypeScript build dependencies
+        run: npm install --no-audit --no-fund
       - name: Compile scheduling and interoperability modules
         run: |
           npx tsc --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck --outDir services/mpxj-service/target/ts \
