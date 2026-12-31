@@ -307,9 +307,12 @@ public final class ScheduleImporter {
             }
             List<ImportedCalendarDay> days = new ArrayList<>();
             for (DayOfWeek day : DayOfWeek.values()) {
-                ProjectCalendarHours hours = calendar.getHours(day);
+                // Preserve only this calendar's own weekday definition.
+                // DEFAULT must remain DEFAULT so BuildPlan can resolve the
+                // inheritance chain without flattening away source semantics.
+                ProjectCalendarHours hours = calendar.getCalendarHours(day);
                 List<ImportedTimeRange> ranges = timeRanges(hours);
-                days.add(new ImportedCalendarDay(day.name(), calendar.getDayType(day).name(), ranges));
+                days.add(new ImportedCalendarDay(day.name(), calendar.getCalendarDayType(day).name(), ranges));
             }
             List<ImportedCalendarException> exceptions = new ArrayList<>();
             for (ProjectCalendarException expanded : calendar.getExpandedCalendarExceptionsWithWorkWeeks()) {
