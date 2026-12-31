@@ -9,7 +9,14 @@ The resolver rejects missing parents, cycles, duplicate calendar IDs, invalid we
 ## Deliberate limitations
 
 - This does not claim full Microsoft Project or Primavera calendar parity.
-- Source-specific work-week rules and time-zone interpretation still require dedicated mapping and validation.
+- MPXJ date-ranged work-week definitions are expanded into explicit calendar exceptions during import. Recurrence expansion and date ranges are retained as concrete exceptions for the scheduler; source-specific recurrence semantics still require fixture-based verification.
+- Project-level minutes-per-day, minutes-per-week and days-per-month settings, plus each calendar effective minutes-per-day, are preserved during import.
 - The MPXJ envelope now preserves LocalDateTime values, including task start/finish and baseline timestamps. This is covered by adapter regression tests; source time-zone semantics still require validation.
-- The calendar-aware scheduler expects durations and lags in working hours and UTC timestamps. Conversion from imported duration units and source project calendars must be explicit.
+- The canonical-project scheduling adapter converts project-day durations and relationship lags to working hours using the imported project minutes-per-day setting. It requires the caller to supply a UTC project-start timestamp after resolving the source local time zone; it does not guess a time zone.
 - The supplied MPP/XML sample pair has not yet been parsed and compared through MPXJ. No fidelity claim is made from static XML inspection alone.
+
+## Canonical project scheduling adapter
+
+`calculateProjectCalendarCpm(project, projectStartUtc)` resolves inherited calendars and converts the canonical project activities and relationships into the calendar-aware CPM engine input. The source project's `minutesPerDay` setting is mandatory; the adapter deliberately refuses to assume an eight-hour day. Activities without an explicit calendar use the calendar marked as the project's default. The caller must provide `projectStartUtc` after resolving the source file's local-time zone; no zone is inferred.
+
+MPXJ date-ranged work weeks are expanded using `getExpandedCalendarExceptionsWithWorkWeeks()` and retained as date-specific working-hour exceptions. This avoids dropping custom work-week patterns when passing into a scheduler that represents date overrides rather than named work-week objects.
