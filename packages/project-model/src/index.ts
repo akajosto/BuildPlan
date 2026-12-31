@@ -24,6 +24,10 @@ export interface Project {
   minutesPerDay?: number;
   minutesPerWeek?: number;
   daysPerMonth?: number;
+  currencyCode?: string;
+  currencySymbol?: string;
+  currencyDigits?: number;
+  currencySymbolPosition?: "before" | "after" | "before-with-space" | "after-with-space";
   wbs: WbsNode[];
   activities: Activity[];
   relationships: ActivityRelationship[];
