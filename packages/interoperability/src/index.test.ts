@@ -64,20 +64,23 @@ describe("MPXJ canonical conversion", () => {
       sourceSha256: "b".repeat(64),
       project: {
         id: "project-id", externalId: "P-1", code: "P-1",
-        name: "Building project", startDate: "2026-01-05", dataDate: "2026-02-01"
+        name: "Building project", startDate: "2026-01-05", dataDate: "2026-02-01",
+        minutesPerDay: 480, minutesPerWeek: 2400, daysPerMonth: 30,
+        currencyCode: "USD", currencySymbol: "$", currencyDigits: 2, currencySymbolPosition: "before"
       },
-      wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0 }],
+      wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0, plannedCost: 2500 }],
       activities: [{
         id: "activity-id", externalId: "100", wbsId: "wbs-id",
         code: "A100", name: "Excavate", durationDays: 5, calendarExternalId: "1",
-        plannedStart: "2026-01-05", plannedFinish: "2026-01-09",
+        plannedStart: "2026-01-05", plannedFinish: "2026-01-09", plannedCost: 1250.5,
+        totalSlackDays: 1.5, freeSlackDays: 0.5, sourceCritical: false,
         actualStart: "2026-01-05", actualFinish: null,
         percentComplete: 60, remainingDurationDays: 2, notes: "Test activity"
       }],
       relationships: [],
       calendars: [{
         id: "calendar-id", externalId: "1", name: "Standard", parentId: null,
-        defaultCalendar: true,
+        defaultCalendar: true, minutesPerDay: 480,
         weeklyPattern: [
           { dayOfWeek: "MONDAY", dayType: "WORKING", workingHours: [{ start: "08:00", end: "17:00" }] },
           { dayOfWeek: "SUNDAY", dayType: "NON_WORKING", workingHours: [] }
@@ -111,6 +114,19 @@ describe("MPXJ canonical conversion", () => {
 
     const result = convertMpxjEnvelope(envelope, "2026-12-29T12:00:00.000Z");
     expect(result.project?.activities[0].calendarId).toBe("calendar-id");
+    expect(result.project?.minutesPerDay).toBe(480);
+    expect(result.project?.minutesPerWeek).toBe(2400);
+    expect(result.project?.daysPerMonth).toBe(30);
+    expect(result.project?.currencyCode).toBe("USD");
+    expect(result.project?.currencySymbol).toBe("$");
+    expect(result.project?.currencyDigits).toBe(2);
+    expect(result.project?.currencySymbolPosition).toBe("before");
+    expect(result.project?.calendars[0].minutesPerDay).toBe(480);
+    expect(result.project?.wbs[0].plannedCost).toBe(2500);
+    expect(result.project?.activities[0].plannedCost).toBe(1250.5);
+    expect(result.project?.activities[0].sourceTotalSlackDays).toBe(1.5);
+    expect(result.project?.activities[0].sourceFreeSlackDays).toBe(0.5);
+    expect(result.project?.activities[0].sourceCritical).toBe(false);
     expect(result.project?.resources?.[0].type).toBe("work");
     expect(result.project?.assignments?.[0].activityId).toBe("activity-id");
     expect(result.project?.baselines[0].data[0].start).toBe("2026-01-04");

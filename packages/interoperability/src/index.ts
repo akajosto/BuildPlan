@@ -127,15 +127,26 @@ export interface MpxjImportEnvelope {
     name: string;
     startDate: string | null;
     dataDate: string | null;
+    minutesPerDay?: number | null;
+    minutesPerWeek?: number | null;
+    daysPerMonth?: number | null;
+    currencyCode?: string | null;
+    currencySymbol?: string | null;
+    currencyDigits?: number | null;
+    currencySymbolPosition?: string | null;
   };
   wbs: Array<{
     id: string; externalId: string; parentId: string | null;
-    code: string; name: string; sortOrder: number;
+    code: string; name: string; sortOrder: number; plannedCost?: number | null;
   }>;
   activities: Array<{
     id: string; externalId: string; wbsId: string | null;
     code: string; name: string; durationDays: number; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
+    plannedCost?: number | null;
+    totalSlackDays?: number | null;
+    freeSlackDays?: number | null;
+    sourceCritical?: boolean;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
     notes: string | null;
@@ -147,6 +158,7 @@ export interface MpxjImportEnvelope {
   calendars: Array<{
     id: string; externalId: string; name: string; parentId: string | null;
     defaultCalendar: boolean;
+    minutesPerDay?: number | null;
     weeklyPattern: Array<{
       dayOfWeek: string; dayType: string;
       workingHours: Array<{ start: string; end: string }>;
@@ -229,7 +241,8 @@ export function convertMpxjEnvelope(
     addMapping("wbs", node.id, node.externalId);
     return {
       id: node.id, code: node.code, name: node.name,
-      parentId: node.parentId ?? undefined, sortOrder: node.sortOrder
+      parentId: node.parentId ?? undefined, sortOrder: node.sortOrder,
+      plannedCost: node.plannedCost ?? undefined
     };
   });
 
@@ -263,6 +276,10 @@ export function convertMpxjEnvelope(
       calendarId: activity.calendarExternalId ? calendarIdByExternalId.get(activity.calendarExternalId) : undefined,
       plannedStart: activity.plannedStart ?? undefined,
       plannedFinish: activity.plannedFinish ?? undefined,
+      plannedCost: activity.plannedCost ?? undefined,
+      sourceTotalSlackDays: activity.totalSlackDays ?? undefined,
+      sourceFreeSlackDays: activity.freeSlackDays ?? undefined,
+      sourceCritical: activity.sourceCritical ?? undefined,
       actualStart: activity.actualStart ?? undefined,
       actualFinish: activity.actualFinish ?? undefined,
       percentComplete: activity.percentComplete,
@@ -312,6 +329,7 @@ export function convertMpxjEnvelope(
         .map(exception => ({ date: exception.fromDate as string, working: exception.working })),
       baseCalendarId: calendar.parentId ?? undefined,
       defaultCalendar: calendar.defaultCalendar,
+      minutesPerDay: calendar.minutesPerDay ?? undefined,
       weeklyPattern: calendar.weeklyPattern,
       dateRanges
     };
@@ -397,6 +415,13 @@ export function convertMpxjEnvelope(
       ? "active" : "planned",
     startDate,
     dataDate: envelope.project.dataDate ?? undefined,
+    minutesPerDay: envelope.project.minutesPerDay ?? undefined,
+    minutesPerWeek: envelope.project.minutesPerWeek ?? undefined,
+    daysPerMonth: envelope.project.daysPerMonth ?? undefined,
+    currencyCode: envelope.project.currencyCode ?? undefined,
+    currencySymbol: envelope.project.currencySymbol ?? undefined,
+    currencyDigits: envelope.project.currencyDigits ?? undefined,
+    currencySymbolPosition: envelope.project.currencySymbolPosition as Project["currencySymbolPosition"],
     scheduleProfile: envelope.sourceFormat === "xer" || envelope.sourceFormat === "pmxml"
       ? "primavera-p6"
       : envelope.sourceFormat === "mpp" || envelope.sourceFormat === "mspdi" || envelope.sourceFormat === "mpx"

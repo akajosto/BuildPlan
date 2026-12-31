@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
@@ -57,7 +58,14 @@ public final class ScheduleImporter {
         String code,
         String name,
         String startDate,
-        String dataDate
+        String dataDate,
+        Integer minutesPerDay,
+        Integer minutesPerWeek,
+        Integer daysPerMonth,
+        String currencyCode,
+        String currencySymbol,
+        Integer currencyDigits,
+        String currencySymbolPosition
     ) {}
 
     public record ImportedWbs(
@@ -66,7 +74,8 @@ public final class ScheduleImporter {
         String parentId,
         String code,
         String name,
-        int sortOrder
+        int sortOrder,
+        Double plannedCost
     ) {}
 
     public record ImportedActivity(
@@ -79,6 +88,10 @@ public final class ScheduleImporter {
         double durationDays,
         String plannedStart,
         String plannedFinish,
+        Double plannedCost,
+        Double totalSlackDays,
+        Double freeSlackDays,
+        boolean sourceCritical,
         String actualStart,
         String actualFinish,
         double percentComplete,
@@ -101,6 +114,7 @@ public final class ScheduleImporter {
         String name,
         String parentId,
         boolean defaultCalendar,
+        Integer minutesPerDay,
         List<ImportedCalendarDay> weeklyPattern,
         List<ImportedCalendarException> exceptions
     ) {}
@@ -221,7 +235,8 @@ public final class ScheduleImporter {
                     wbsIds.get(uid), externalId, parentId,
                     valueOr(task.getWBS(), task.getOutlineNumber(), externalId),
                     valueOr(task.getName(), "Unnamed WBS " + externalId),
-                    order++
+                    order++,
+                    nonZeroCost(task.getCost())
                 ));
             } else {
                 Task parent = task.getParentTask();
@@ -243,6 +258,10 @@ public final class ScheduleImporter {
                     duration,
                     date(task.getStart()),
                     date(task.getFinish()),
+                    nonZeroCost(task.getCost()),
+                    nullableDurationDays(task.getTotalSlack(), file),
+                    nullableDurationDays(task.getFreeSlack(), file),
+                    task.getCritical(),
                     date(task.getActualStart()),
                     date(task.getActualFinish()),
                     percent,
@@ -303,13 +322,15 @@ public final class ScheduleImporter {
             }
             List<ImportedCalendarDay> days = new ArrayList<>();
             for (DayOfWeek day : DayOfWeek.values()) {
-                ProjectCalendarHours hours = calendar.getHours(day);
+                // Preserve only this calendar's own weekday definition.
+                // DEFAULT must remain DEFAULT so BuildPlan can resolve the
+                // inheritance chain without flattening away source semantics.
+                ProjectCalendarHours hours = calendar.getCalendarHours(day);
                 List<ImportedTimeRange> ranges = timeRanges(hours);
-                days.add(new ImportedCalendarDay(day.name(), calendar.getDayType(day).name(), ranges));
+                days.add(new ImportedCalendarDay(day.name(), calendar.getCalendarDayType(day).name(), ranges));
             }
             List<ImportedCalendarException> exceptions = new ArrayList<>();
-            for (ProjectCalendarException exception : calendar.getCalendarExceptions()) {
-                for (ProjectCalendarException expanded : exception.getExpandedExceptions()) {
+            for (ProjectCalendarException expanded : calendar.getExpandedCalendarExceptionsWithWorkWeeks()) {
                     exceptions.add(new ImportedCalendarException(
                         expanded.getName(),
                         expanded.getFromDate() == null ? null : expanded.getFromDate().toString(),
@@ -317,18 +338,12 @@ public final class ScheduleImporter {
                         expanded.getWorking(),
                         timeRanges(expanded)
                     ));
-                }
             }
             calendars.add(new ImportedCalendar(
                 calendarIds.get(uid), uid.toString(), calendar.getName(),
                 calendar.getParentUniqueID() == null ? null : calendarIds.get(calendar.getParentUniqueID()),
-                calendar.getDefault(), days, exceptions
+                calendar.getDefault(), calendar.getMinutesPerDay(), days, exceptions
             ));
-            if (!calendar.getWorkWeeks().isEmpty()) {
-                issues.add(issue("CUSTOM_CALENDAR_WORKWEEKS_PENDING", "warning", "calendar", uid.toString(),
-                    "workWeeks", "Date-ranged custom work-week definitions are not yet mapped.",
-                    "Review the source calendar's work-week overrides before recalculating this schedule."));
-            }
         }
 
         Map<Integer, String> resourceIds = new LinkedHashMap<>();
@@ -344,6 +359,11 @@ public final class ScheduleImporter {
                     "A source resource has no stable unique ID.",
                     "Assign a stable resource identity during import review."));
                 continue;
+            }
+            if (resource.getName() == null || resource.getName().isBlank()) {
+                issues.add(issue("RESOURCE_NAME_MISSING", "warning", "resource", uid.toString(), "name",
+                    "The source contains a resource record without a name.",
+                    "Identify the resource or retain it as an explicitly unnamed placeholder; do not infer a trade or crew."));
             }
             var rate = resource.getStandardRate();
             resources.add(new ImportedResource(
@@ -361,11 +381,32 @@ public final class ScheduleImporter {
         for (ResourceAssignment assignment : file.getResourceAssignments()) {
             Integer taskUid = assignment.getTaskUniqueID();
             Integer resourceUid = assignment.getResourceUniqueID();
+            Task assignedTask = assignment.getTask();
+            Resource assignedResource = assignment.getResource();
+
+            // Some source readers populate the linked entity references before
+            // populating the redundant UID fields. Prefer the linked object
+            // identity when the UID is absent or does not resolve.
+            if (assignedTask != null &&
+                (taskUid == null || !ids.containsKey(taskUid))) {
+                taskUid = assignedTask.getUniqueID();
+            }
+            if (assignedResource != null &&
+                (resourceUid == null || !resourceIds.containsKey(resourceUid))) {
+                resourceUid = assignedResource.getUniqueID();
+            }
+
             if (taskUid == null || resourceUid == null ||
                 !ids.containsKey(taskUid) || !resourceIds.containsKey(resourceUid)) {
+                String details = "Unresolved assignment endpoints: taskUID=" + taskUid +
+                    ", resourceUID=" + resourceUid +
+                    ", taskObject=" + (assignedTask == null ? "null" : assignedTask.getName()) +
+                    ", resourceObject=" + (assignedResource == null ? "null" : assignedResource.getName()) +
+                    ", taskMapped=" + (taskUid != null && ids.containsKey(taskUid)) +
+                    ", resourceMapped=" + (resourceUid != null && resourceIds.containsKey(resourceUid)) + ".";
                 issues.add(issue("ASSIGNMENT_ENDPOINT_UNRESOLVED", "warning", "assignment",
                     assignment.getUniqueID() == null ? null : assignment.getUniqueID().toString(),
-                    "taskId/resourceId", "A resource assignment has an unresolved task or resource endpoint.",
+                    "taskId/resourceId", details,
                     "Repair or map the missing endpoint before using resource-loaded reports."));
                 continue;
             }
@@ -386,7 +427,7 @@ public final class ScheduleImporter {
         for (int baselineNumber = 0; baselineNumber <= 10; baselineNumber++) {
             ProjectFile baselineProject = baselineProjects.get(baselineNumber);
             List<ImportedActivityBaseline> baselineActivities = new ArrayList<>();
-            boolean hasBaselineData = baselineProject != null;
+            boolean hasBaselineData = false;
             for (Task task : file.getTasks()) {
                 if (task.getSummary() || task.getUniqueID() == null || !ids.containsKey(task.getUniqueID())) continue;
                 LocalDateTime baselineStart = baselineNumber == 0
@@ -409,8 +450,11 @@ public final class ScheduleImporter {
                     if (baselineWork == null) baselineWork = baselineTask.getWork();
                     if (baselineCost == null) baselineCost = baselineTask.getCost();
                 }
-                if (baselineStart != null || baselineFinish != null || baselineDuration != null ||
-                    baselineWork != null || baselineCost != null) {
+                boolean hasBaselineValues = baselineStart != null || baselineFinish != null ||
+                    (baselineDuration != null && baselineDuration.getDuration() != 0.0) ||
+                    (baselineWork != null && baselineWork.getDuration() != 0.0) ||
+                    (baselineCost != null && baselineCost.doubleValue() != 0.0);
+                if (hasBaselineValues) {
                     hasBaselineData = true;
                     baselineActivities.add(new ImportedActivityBaseline(
                         ids.get(task.getUniqueID()), date(baselineStart), date(baselineFinish),
@@ -442,9 +486,19 @@ public final class ScheduleImporter {
         var properties = file.getProjectProperties();
         LocalDateTime projectStart = properties == null ? null : properties.getStartDate();
         LocalDateTime statusDate = properties == null ? null : properties.getStatusDate();
+        LocalDateTime earliestActivityStart = activities.stream()
+            .map(activity -> parseDate(activity.plannedStart()))
+            .filter(value -> value != null)
+            .min(LocalDateTime::compareTo)
+            .orElse(null);
         if (projectStart == null) {
-            projectStart = activities.stream().map(a -> parseDate(a.plannedStart()))
-                .filter(d -> d != null).min(LocalDateTime::compareTo).orElse(null);
+            projectStart = earliestActivityStart;
+        } else if (earliestActivityStart != null && projectStart.isBefore(earliestActivityStart)) {
+            long gapDays = ChronoUnit.DAYS.between(projectStart.toLocalDate(), earliestActivityStart.toLocalDate());
+            issues.add(issue("PROJECT_START_PRECEDES_FIRST_ACTIVITY", "warning", "project", null, "startDate",
+                "The source project start is " + gapDays +
+                    " days before the earliest activity start; retain both values and review the source schedule metadata.",
+                "Confirm whether this is an intentional pre-construction period or a stale project start date."));
         }
         if (projectStart == null) {
             issues.add(issue("PROJECT_START_MISSING", "error", "project", null, "startDate",
@@ -462,7 +516,15 @@ public final class ScheduleImporter {
             valueOr(projectExternalId, stripExtension(sourceFileName)),
             valueOr(projectName, "Imported project"),
             date(projectStart),
-            date(statusDate)
+            date(statusDate),
+            properties == null ? null : properties.getMinutesPerDay(),
+            properties == null ? null : properties.getMinutesPerWeek(),
+            properties == null ? null : properties.getDaysPerMonth(),
+            properties == null ? null : properties.getCurrencyCode(),
+            properties == null ? null : properties.getCurrencySymbol(),
+            properties == null ? null : properties.getCurrencyDigits(),
+            properties == null || properties.getSymbolPosition() == null
+                ? null : properties.getSymbolPosition().name().toLowerCase().replace('_', '-')
         );
 
         return new ImportEnvelope(1, "0.4.0-SNAPSHOT", sourceFormat, sourceFileName,
@@ -490,8 +552,18 @@ public final class ScheduleImporter {
         return converted == null ? 0.0 : converted.getDuration();
     }
 
+    private static Double nullableDurationDays(Duration duration, ProjectFile file) {
+        return duration == null ? null : durationDays(duration, file);
+    }
+
     private static double number(Number value) {
         return value == null ? 0.0 : value.doubleValue();
+    }
+
+    private static Double nonZeroCost(Number value) {
+        if (value == null) return null;
+        double cost = value.doubleValue();
+        return cost == 0.0 ? null : cost;
     }
 
     private static List<ImportedTimeRange> timeRanges(Iterable<LocalTimeRange> hours) {
@@ -499,7 +571,14 @@ public final class ScheduleImporter {
         if (hours == null) return result;
         for (LocalTimeRange range : hours) {
             if (range != null && range.getStart() != null && range.getEnd() != null) {
-                result.add(new ImportedTimeRange(range.getStart().toString(), range.getEnd().toString()));
+                String start = range.getStart().toString();
+                String end = range.getEnd().toString();
+                // MPXJ uses 00:00 as the end-of-day boundary for ranges
+                // ending at midnight; 00:00-00:00 represents a full day.
+                // BuildPlan uses the explicit 24:00 boundary to avoid
+                // mistaking these intervals for zero-length ranges.
+                if ("00:00".equals(end) || "00:00:00".equals(end)) end = "24:00";
+                result.add(new ImportedTimeRange(start, end));
             }
         }
         return result;
@@ -512,11 +591,18 @@ public final class ScheduleImporter {
     }
 
     private static String date(LocalDateTime value) {
-        return value == null ? null : value.toLocalDate().toString();
+        // Preserve the source clock time; truncating to LocalDate shifts the
+        // imported schedule and makes calendar-aware scheduling unreliable.
+        return value == null ? null : value.toString();
     }
 
     private static LocalDateTime parseDate(String value) {
-        return value == null ? null : LocalDate.parse(value).atStartOfDay();
+        if (value == null) return null;
+        try {
+            return LocalDateTime.parse(value);
+        } catch (java.time.format.DateTimeParseException ignored) {
+            return LocalDate.parse(value).atStartOfDay();
+        }
     }
 
     private static String valueOr(String first, String fallback) {

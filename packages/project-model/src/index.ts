@@ -20,6 +20,14 @@ export interface Project {
   targetFinishDate?: string;
   dataDate?: string;
   scheduleProfile: "buildplan-native" | "microsoft-project" | "primavera-p6";
+  /** Source project duration conversion setting; 1 day = this many minutes. */
+  minutesPerDay?: number;
+  minutesPerWeek?: number;
+  daysPerMonth?: number;
+  currencyCode?: string;
+  currencySymbol?: string;
+  currencyDigits?: number;
+  currencySymbolPosition?: "before" | "after" | "before-with-space" | "after-with-space";
   wbs: WbsNode[];
   activities: Activity[];
   relationships: ActivityRelationship[];
@@ -36,6 +44,8 @@ export interface WbsNode {
   name: string;
   parentId?: UUID;
   sortOrder: number;
+  /** Imported source cost rolled up or recorded on this WBS node. */
+  plannedCost?: number;
 }
 
 export interface Activity {
@@ -48,6 +58,12 @@ export interface Activity {
   durationUnit: "day";
   plannedStart?: string;
   plannedFinish?: string;
+  /** Source planned activity cost; currency is defined at project level. */
+  plannedCost?: number;
+  /** Source scheduler slack values, retained in project-day units for audit. */
+  sourceTotalSlackDays?: number;
+  sourceFreeSlackDays?: number;
+  sourceCritical?: boolean;
   calendarId?: UUID;
   constraint?: { type: "must-start-on" | "start-no-earlier-than" | "finish-no-later-than"; date: string };
   deadline?: string;
@@ -79,6 +95,8 @@ export interface WorkCalendar {
   exceptions: Array<{ date: string; working: boolean }>;
   baseCalendarId?: UUID;
   defaultCalendar?: boolean;
+  /** Effective source duration conversion setting for this calendar. */
+  minutesPerDay?: number;
   weeklyPattern?: Array<{
     dayOfWeek: string;
     dayType: string;
