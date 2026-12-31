@@ -518,3 +518,5 @@ function previousWorkingBoundary(valueIso: string, calendar: WorkingCalendar): s
 
 export { resolveWorkCalendars } from "./calendar-resolution";
 export type { CalendarResolutionIssue, CalendarResolutionResult } from "./calendar-resolution";
+
+export { calculateProjectCalendarCpm } from "./project-scheduler";
