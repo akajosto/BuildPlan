@@ -78,13 +78,32 @@ export function resolveWorkCalendars(source: WorkCalendar[]): CalendarResolution
     });
 
     const inheritedRanges = parent?.dateRanges ?? [];
-    const ownRanges = (current.dateRanges ?? []).map(range => ({
-      fromDate: range.fromDate,
-      toDate: range.toDate,
-      working: range.working,
-      workingHours: range.working ? range.workingHours.map(hours => ({ ...hours })) : []
-    }));
+    const explicitRanges = current.dateRanges ?? [];
+    const ownRanges = explicitRanges.length > 0
+      ? explicitRanges.map(range => ({
+          fromDate: range.fromDate,
+          toDate: range.toDate,
+          working: range.working,
+          workingHours: range.working ? range.workingHours.map(hours => ({ ...hours })) : []
+        }))
+      : current.exceptions.map(exception => {
+          const date = exception.date;
+          const weekday = days[new Date(`${date}T00:00:00.000Z`).getUTCDay() === 0
+            ? 6 : new Date(`${date}T00:00:00.000Z`).getUTCDay() - 1];
+          const weekly = weeklyPattern.find(day => day.dayOfWeek === weekday);
+          return {
+            fromDate: date,
+            toDate: date,
+            working: exception.working,
+            workingHours: exception.working ? (weekly?.workingHours ?? []).map(hours => ({ ...hours })) : []
+          };
+        });
     for (const range of ownRanges) {
+      for (const date of [range.fromDate, range.toDate]) {
+        if (date && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00.000Z`)))) {
+          throw new Error(`Calendar ${id} has an invalid exception date: ${date}`);
+        }
+      }
       if (range.fromDate && range.toDate && range.fromDate > range.toDate) {
         throw new Error(`Calendar ${id} has a date exception with an inverted range`);
       }
