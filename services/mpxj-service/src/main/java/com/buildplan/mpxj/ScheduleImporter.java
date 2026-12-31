@@ -70,7 +70,8 @@ public final class ScheduleImporter {
         String parentId,
         String code,
         String name,
-        int sortOrder
+        int sortOrder,
+        Double plannedCost
     ) {}
 
     public record ImportedActivity(
@@ -226,7 +227,8 @@ public final class ScheduleImporter {
                     wbsIds.get(uid), externalId, parentId,
                     valueOr(task.getWBS(), task.getOutlineNumber(), externalId),
                     valueOr(task.getName(), "Unnamed WBS " + externalId),
-                    order++
+                    order++,
+                    task.getCost() == null ? null : task.getCost().doubleValue()
                 ));
             } else {
                 Task parent = task.getParentTask();
