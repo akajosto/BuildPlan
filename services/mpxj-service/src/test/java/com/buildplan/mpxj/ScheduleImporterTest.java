@@ -240,4 +240,26 @@ class ScheduleImporterTest {
             .anyMatch(range -> "23:00".equals(range.start()) && "24:00".equals(range.end())));
     }
 
+
+    @Test
+    void importsPlannedCostRecordedOnWbsSummaryTasks() {
+        ProjectFile source = new ProjectFile();
+        source.getProjectProperties().setProjectTitle("WBS cost test");
+        source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+        var summary = source.getTasks().addTask();
+        summary.setName("Building works");
+        summary.setSummary(true);
+        summary.setCost(1250.50);
+        var activity = summary.addTask();
+        activity.setName("Concrete works");
+        activity.setDuration(Duration.getInstance(2, TimeUnit.DAYS));
+
+        var imported = ScheduleImporter.importProject(
+            source, "mpp", "wbs-cost.mpp", "wbs-cost-fixture"
+        );
+
+        assertEquals(1, imported.wbs().size());
+        assertEquals(1250.50, imported.wbs().get(0).plannedCost());
+    }
+
 }
