@@ -366,6 +366,7 @@ export interface CalendarCriticalTask extends CalendarScheduledTask {
   lateStart: string;
   lateFinish: string;
   totalFloatHours: number;
+  freeFloatHours: number;
   critical: boolean;
 }
 
@@ -469,11 +470,27 @@ export function calculateCalendarCpm(
     const ls = new Date(lateStart.get(task.id)!).toISOString();
     const lf = new Date(lateFinish.get(task.id)!).toISOString();
     const totalFloatHours = workingHoursBetween(task.earlyStart, ls, calendar);
+    const successors = outgoing.get(task.id)!;
+    const freeFloatHours = successors.length === 0
+      ? totalFloatHours
+      : Math.max(0, Math.min(...successors.map(link => {
+          const successorTask = byId.get(link.successorId)!;
+          const successor = forwardById.get(link.successorId)!;
+          const successorCalendar = calendarById.get(successorTask.calendarId)!;
+          const lagCalendar = options.lagCalendar === "successor" ? successorCalendar : calendar;
+          const reference = link.type === "FS" || link.type === "FF"
+            ? task.earlyFinish : task.earlyStart;
+          const required = addWorkingHours(reference, link.lagHours ?? 0, lagCalendar);
+          const actual = link.type === "FS" || link.type === "SS"
+            ? successor.earlyStart : successor.earlyFinish;
+          return workingHoursBetween(required, actual, calendar);
+        })));
     return {
       ...task,
       lateStart: ls,
       lateFinish: lf,
       totalFloatHours,
+      freeFloatHours,
       critical: Math.abs(totalFloatHours) < 1e-7
     };
   });
