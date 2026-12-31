@@ -34,6 +34,10 @@ class ScheduleImporterTest {
         source.getProjectProperties().setProjectTitle("Test Construction Programme");
         source.getProjectProperties().setProjectID("TEST-001");
         source.getProjectProperties().setStartDate(LocalDateTime.of(2026, 1, 5, 8, 0));
+        source.getProjectProperties().setCurrencyCode("USD");
+        source.getProjectProperties().setCurrencySymbol("$");
+        source.getProjectProperties().setCurrencyDigits(2);
+        source.getProjectProperties().setSymbolPosition(org.mpxj.CurrencySymbolPosition.BEFORE);
 
         var imported = ScheduleImporter.importProject(
             source, "mpp", "test-programme.mpp", "abc123"
@@ -42,6 +46,10 @@ class ScheduleImporterTest {
         assertEquals(1, imported.schemaVersion());
         assertEquals("Test Construction Programme", imported.project().name());
         assertEquals("TEST-001", imported.project().code());
+        assertEquals("USD", imported.project().currencyCode());
+        assertEquals("$", imported.project().currencySymbol());
+        assertEquals(2, imported.project().currencyDigits());
+        assertEquals("before", imported.project().currencySymbolPosition());
         assertEquals("2026-01-05T08:00", imported.project().startDate());
         assertTrue(imported.activities().isEmpty());
         assertTrue(imported.wbs().isEmpty());
