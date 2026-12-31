@@ -144,6 +144,9 @@ export interface MpxjImportEnvelope {
     code: string; name: string; durationDays: number; calendarExternalId?: string | null;
     plannedStart: string | null; plannedFinish: string | null;
     plannedCost?: number | null;
+    totalSlackDays?: number | null;
+    freeSlackDays?: number | null;
+    sourceCritical?: boolean;
     actualStart: string | null; actualFinish: string | null;
     percentComplete: number; remainingDurationDays: number;
     notes: string | null;
