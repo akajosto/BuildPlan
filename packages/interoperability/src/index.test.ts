@@ -67,7 +67,7 @@ describe("MPXJ canonical conversion", () => {
         name: "Building project", startDate: "2026-01-05", dataDate: "2026-02-01",
         minutesPerDay: 480, minutesPerWeek: 2400, daysPerMonth: 30
       },
-      wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0 }],
+      wbs: [{ id: "wbs-id", externalId: "10", parentId: null, code: "10", name: "Substructure", sortOrder: 0, plannedCost: 2500 }],
       activities: [{
         id: "activity-id", externalId: "100", wbsId: "wbs-id",
         code: "A100", name: "Excavate", durationDays: 5, calendarExternalId: "1",
@@ -116,6 +116,7 @@ describe("MPXJ canonical conversion", () => {
     expect(result.project?.minutesPerWeek).toBe(2400);
     expect(result.project?.daysPerMonth).toBe(30);
     expect(result.project?.calendars[0].minutesPerDay).toBe(480);
+    expect(result.project?.wbs[0].plannedCost).toBe(2500);
     expect(result.project?.resources?.[0].type).toBe("work");
     expect(result.project?.assignments?.[0].activityId).toBe("activity-id");
     expect(result.project?.baselines[0].data[0].start).toBe("2026-01-04");
