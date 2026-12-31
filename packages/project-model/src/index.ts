@@ -20,6 +20,10 @@ export interface Project {
   targetFinishDate?: string;
   dataDate?: string;
   scheduleProfile: "buildplan-native" | "microsoft-project" | "primavera-p6";
+  /** Source project duration conversion setting; 1 day = this many minutes. */
+  minutesPerDay?: number;
+  minutesPerWeek?: number;
+  daysPerMonth?: number;
   wbs: WbsNode[];
   activities: Activity[];
   relationships: ActivityRelationship[];
